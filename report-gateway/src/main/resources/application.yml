@@ -1,0 +1,38 @@
+# gateway 本地引导配置：只保留连接 Nacos 所需的最小信息
+# 路由等运行时配置全部放在 Nacos 配置中心（dataId: report-gateway.yaml）
+server:
+  port: 9000
+
+spring:
+  application:
+    name: report-gateway
+
+  # 开发环境：自动拉起 docker compose（只启动、不停机）
+  # 同时兼容 IDEA 从项目根目录启动、Maven 从模块目录启动两种工作目录
+  docker:
+    compose:
+      file: "D:/AIProject/report-system/docker-compose.yml"
+      lifecycle-management: start-only
+
+  cloud:
+    nacos:
+      # Nacos 3.x 的 API 端口是 8848（控制台是 8080，gRPC 是 9848）
+      server-addr: 127.0.0.1:8848
+      # 3.x 默认开启鉴权，注册中心与配置中心共用这组账号
+      username: nacos
+      password: nacos
+      discovery:
+        namespace: public
+        group: DEFAULT_GROUP
+        # 显式写 public，与 Nacos 3.x 控制台默认命名空间保持一致
+      config:
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        # 开启配置自动刷新：Nacos 上改路由后网关会自动感知，无需重启
+        refresh-enabled: true
+
+  # Boot 3.x / SCA 2025 用 config-import 方式加载 Nacos 配置，不再需要 bootstrap.yml
+  config:
+    import:
+      - nacos:report-gateway.yaml?group=DEFAULT_GROUP&refreshEnabled=true

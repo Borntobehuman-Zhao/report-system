@@ -1,0 +1,114 @@
+# ======================
+# Maven / 构建产物
+# ======================
+HELP.md
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/wrapper/maven-wrapper.jar
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# 编译后的二进制文件（源码里不需要提交）
+*.class
+*.jar
+*.war
+*.ear
+
+# ======================
+# IntelliJ IDEA
+# ======================
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# ======================
+# Eclipse / STS
+# ======================
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# ======================
+# NetBeans
+# ======================
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ======================
+# VS Code
+# ======================
+.vscode/
+
+# ======================
+# 日志
+# ======================
+logs/
+*.log
+
+# ======================
+# 本地环境变量 / 密钥（重点保护）
+# ======================
+.env
+.env.*
+!.env.example
+
+# 证书、密钥库、凭据
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+credentials.json
+secrets.*
+
+# 含敏感信息的本地配置文件
+application-local.*
+application-private.*
+application-secret.*
+*-local.yml
+*-local.yaml
+*.local.yml
+*.local.yaml
+
+# ======================
+# Docker 本地覆盖配置（主 docker-compose.yml 仍会提交）
+# ======================
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+
+# ======================
+# 备份与临时文件
+# ======================
+.backups/
+*.bak
+*.backup
+*.tmp
+*.temp
+*.swp
+*~
+
+# ======================
+# 操作系统文件
+# ======================
+.DS_Store
+Thumbs.db
+desktop.ini
