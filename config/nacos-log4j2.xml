@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nacos 客户端专用日志配置：通过 JVM 参数 -Dnacos.logging.config=本文件路径 启用 -->
+<Configuration status="WARN" monitorInterval="30">
+    <Properties>
+        <Property name="NACOS_LOG_HOME">${sys:log.home:-D:/AIProject/report-system/logs}/nacos</Property>
+        <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <RollingFile name="NacosFile"
+                     fileName="${NACOS_LOG_HOME}/nacos.log"
+                     filePattern="${NACOS_LOG_HOME}/nacos-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${PATTERN}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="50 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="10"/>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Root level="WARN">
+            <AppenderRef ref="NacosFile"/>
+        </Root>
+    </Loggers>
+</Configuration>
