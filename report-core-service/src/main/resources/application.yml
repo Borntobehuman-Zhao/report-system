@@ -1,7 +1,7 @@
 # report-core-service 本地引导配置：只保留连接 Nacos 所需的最小信息
 # 运行时配置全部放在 Nacos 配置中心（dataId: report-core-service.yaml）
 server:
-  port: 9002
+  port: 9102
 
 spring:
   application:

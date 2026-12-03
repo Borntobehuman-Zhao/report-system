@@ -1,7 +1,7 @@
 # report-file-service 本地引导配置：只保留连接 Nacos 所需的最小信息
 # 运行时配置全部放在 Nacos 配置中心（dataId: report-file-service.yaml）
 server:
-  port: 9001
+  port: 9101
 
 spring:
   application:
