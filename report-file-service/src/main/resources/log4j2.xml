@@ -5,10 +5,11 @@
   - 控制台彩色输出
   - 滚动文件：单文件 100MB 切割，保留 30 天，总量上限 3GB
   - 日志文件名用系统属性 logging.file.name 区分，启动时 -Dlogging.file.name=report-gateway 指定
+  - 日志目录默认 D:/AIProject/report-system/logs，可用 JVM 参数 -Dlog.home=... 覆盖
 -->
 <Configuration status="WARN" monitorInterval="30">
     <Properties>
-        <Property name="LOG_HOME">${sys:user.home}/logs</Property>
+        <Property name="LOG_HOME">${sys:log.home:-D:/AIProject/report-system/logs}</Property>
         <Property name="APP_NAME">${sys:logging.file.name:-report-app}</Property>
         <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</Property>
         <Property name="CONSOLE_PATTERN">%clr{%d{yyyy-MM-dd HH:mm:ss.SSS}}{faint} %clr{%-5level}{cyan} %clr{[%thread]}{magenta} %clr{%logger{36}}{blue} - %msg%n</Property>
