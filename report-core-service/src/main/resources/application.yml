@@ -12,7 +12,8 @@ spring:
   docker:
     compose:
       file: "D:/AIProject/report-system/docker-compose.yml"
-      lifecycle-management: start-only
+      #lifecycle-management: start-only
+      enabled: false
 
   cloud:
     nacos:

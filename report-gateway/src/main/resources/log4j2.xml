@@ -46,6 +46,11 @@
         <Logger name="com.alibaba.nacos" level="WARN"/>
         <Logger name="reactor.netty" level="WARN"/>
 
+        <!-- Nacos 3.0.3 已知问题：停机时 NotifyCenter 单例已被置空，
+             优雅停机回调又发布事件导致 NPE。仅发生在关闭瞬间，不影响运行，此处降噪 -->
+        <Logger name="com.alibaba.nacos.common.notify.NotifyCenter" level="OFF"/>
+        <Logger name="com.alibaba.cloud.nacos.registry.NacosGracefulShutdownDelegate" level="OFF"/>
+
         <!-- 业务包：改为你自己的包名，比如 zyx.report -->
         <Logger name="zyx.report" level="DEBUG" additivity="false">
             <AppenderRef ref="Console"/>

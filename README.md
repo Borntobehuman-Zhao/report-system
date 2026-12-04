@@ -19,7 +19,7 @@
 | W5 | RocketMQ、文件生成、MinIO、网关串联 | 未开始 |
 | W6 | Redis 缓存与锁、慢 SQL 优化、容器化部署 | 未开始 |
 
-**已有**：三个可启动的模块、Nacos 注册与配置中心、网关路由、Docker Compose（MySQL + Nacos）、Log4j2 统一日志。
+**已有**：三个可启动的模块、Nacos 注册与配置中心、网关路由、Docker Compose（MySQL + Nacos）、Log4j2 统一日志、core 服务数据源接通（`report_db`）。
 **没有**：业务表、业务代码、持久层、Flowable、MQ、Redis、MinIO。
 
 ---
@@ -76,6 +76,7 @@
 | 注册与配置 | Nacos 3.0.3 | ✅ |
 | 网关 | Spring Cloud Gateway | ✅ |
 | 日志 | Log4j2（统一配置 + 按应用分文件） | ✅ |
+| 数据源 | HikariCP + MySQL 8（`report_db`） | ✅ W1 |
 | 持久层 | MyBatis-Plus | ⬜ W2 |
 | 流程 | Flowable 7.1.0 | ⬜ W3 |
 | 消息 | RocketMQ | ⬜ W5 |
@@ -114,7 +115,7 @@ docker ps            # 期望看到 nacos-mysql(healthy) 和 nacos
 
 ### 3. 启动应用
 
-> 三个服务的 `application.yml` 都配了 `spring-boot-docker-compose`，启动时会自动检查并拉起 compose（`start-only`，不会停机）。所以第 2 步可以跳过。
+> 三个服务的 `application.yml` 里 `spring.docker.compose.enabled` 已设为 `false`（原因见「已知的坑」第 4 条），**所以必须先执行第 2 步**，不能跳过。
 
 ```bash
 # 方式一：IDEA 里分别运行三个 Application 类
@@ -129,9 +130,11 @@ mvn -pl report-gateway      spring-boot:run
 ### 4. 验证
 
 - Nacos 控制台 → 服务管理 → 服务列表，应看到 `report-core-service`、`report-file-service`、`report-gateway`
+- core 启动日志出现 `HikariPool-1 - Start completed.`
+- 探针打印 `数据库连接正常：select 1 = 1，当前库 = report_db`
 - 启动日志无 `ERROR`
 
-> 业务接口尚未开发，目前没有可 `curl` 的端点。
+> 业务接口尚未开发，目前没有可 `curl` 的端点。`DatabaseProbe` 是唯一会触发数据库连接的组件，去掉它就不会有 Hikari 日志（懒初始化）。
 
 ---
 
@@ -142,8 +145,8 @@ mvn -pl report-gateway      spring-boot:run
 | dataId | 内容 | 状态 |
 |---|---|---|
 | `report-gateway.yaml` | 路由规则 | ✅ 已配 |
-| `report-core-service.yaml` | 占位（仅 `report.core.*`） | ⚠️ 数据源待补 |
-| `report-file-service.yaml` | 占位 | ⚠️ 数据源待补 |
+| `report-core-service.yaml` | `spring.datasource.*`（指向 `report_db`）+ `report.core.*` | ✅ 已接通 |
+| `report-file-service.yaml` | 占位（W5 接入文件生成时再补数据源） | ⬜ 待补 |
 
 网关路由现状（`report-gateway.yaml`）：
 
@@ -182,8 +185,10 @@ report-system/
 1. **`mysql-init` 不会重跑**。数据卷 `nacos-mysql-data` 一旦存在，`docker-entrypoint-initdb.d` 里的脚本就被跳过。新增建表脚本后要手工执行，或先 `docker compose down -v`（会清库）。
 2. **Nacos 3.x 端口分离**：控制台 8080、HTTP API 8848、gRPC 9848。只开 8848 控制台打不开，只开 8080 服务连不上。
 3. **Nacos 3.x 默认开启鉴权**，注册与配置共用一组账号，`application.yml` 里已有 `username/password`。
-4. **`spring-boot-docker-compose` 会自动拉起 compose**，三个服务同时启动时可能出现并发拉起，日志里偶见 compose 告警，可忽略；要关闭就把该依赖去掉。
-5. **应用端口是 91xx**，9000/9001 留给 MinIO，不要改回去。
+4. **`spring-boot-docker-compose` 会接管数据源，已关闭**。它会扫描 compose 里名为 `mysql` 的服务，用容器的 `MYSQL_DATABASE`（本项目的值是 `nacos`）生成 `JdbcConnectionDetails`，**优先级高于 `spring.datasource.*`**，导致配置写对了却连到 `nacos` 库，且不报错。已把三个服务的 `spring.docker.compose.enabled` 设为 `false`，代价是启动前必须手动 `docker compose up -d`。
+5. **Nacos 3.0.3 停机时刷 NPE**：`NotifyCenter.INSTANCE is null`，属于 nacos-client 与 SCA 优雅停机的 shutdown 顺序冲突，只在关闭瞬间出现、不影响运行。已在 `log4j2.xml` 中把 `NotifyCenter` 与 `NacosGracefulShutdownDelegate` 两个 logger 设为 `OFF` 降噪。
+6. **配置不生效有三种形态**，排查时依次排除：① 没有对应依赖 → 自动配置不激活，配置无人读；② 有依赖但无调用 → 连接池懒初始化，无日志；③ 有调用但被更高优先级的来源覆盖（如 ConnectionDetails）。三种都不报错。
+7. **应用端口是 91xx**，9000/9001 留给 MinIO，不要改回去。
 
 ---
 
@@ -193,6 +198,7 @@ report-system/
 |---|---|
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 目标架构、数据表设计、P0–P9 实施阶段、风险预案 |
 | [`docs/STUDY-PLAN.md`](docs/STUDY-PLAN.md) | 七周复习节奏、每日任务、卡点预案、自测题 |
+| [`docs/PITFALLS.md`](docs/PITFALLS.md) | 踩坑记录：现象 / 原因 / 解决 / 教训，按 Git、配置、基础设施、日志分类 |
 
 ---
 
