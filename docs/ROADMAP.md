@@ -74,16 +74,26 @@
 
 ### 3.2 数据归属（面试必答的一条边界）
 
-| 表 | 归属服务 | 谁写 | 谁读 |
-|---|---|---|---|
-| `biz_indicator` 指标字典 | core | core | core、file（通过 Feign 取报文） |
-| `biz_fill_task` 填报任务 | core | core | core |
-| `biz_fill_data` 填报主表（含 `biz_status`、`process_instance_id`、`version`） | core | core | core |
-| `biz_fill_item` 填报明细（指标编码→值） | core | core | core、file（Feign） |
-| `biz_report_record` 上报批次（`batch_no` 唯一） | core | core | core |
-| `sys_outbox` 本地消息表 | core | core | core（中继任务） |
-| `file_artifact` 文件产物 | file | file | file、core（回调只读结果） |
-| `ACT_*` / `FLW_*` | Flowable 引擎 | Flowable | Flowable |
+| 表 | 归属服务 | 说明 |
+|---|---|---|
+| `biz_report` 报表定义 | core | 国资委下发的报表模板（大字报表、资产负债表…） |
+| `biz_indicator` 指标字典（树） | core | **全局统一下发**，不按企业拆分；`parent_id NOT NULL DEFAULT 0`，`node_type` 1=分组 / 2=指标 |
+| `biz_report_task` 上报任务 | core | 一次上报活动（2026Q1），含发放规则：手动 / 定时（cron） |
+| `biz_fill_task` 填报任务 | core | 上报任务 × 报表，`uk(report_task_id, report_id)` |
+| `biz_fill_data` 填报数据 | core | 填报任务 × 企业，冗余 `report_id` 便于按报表查询 |
+| `biz_fill_item` 填报明细 | core | 指标级值，`uk(fill_data_id, indicator_id)` |
+| `biz_report_record` 上报批次 | core | 批次粒度 = **企业 × 填报任务**（一张报表一个文件） |
+| `sys_outbox` 本地消息表 | core | 技术表 |
+| `file_artifact` 文件产物 | file | 技术表 |
+| `ACT_*` / `FLW_*` | Flowable | 引擎表 |
+
+**三条设计前提（业务给定，不是拍脑袋）**
+
+1. **指标字典全局统一**：指标由国资委统一发放，所有企业共用一套模板，所以字典表不带 `company_id`。"每企业一份指标"会让系统失去通用性。
+2. **批次粒度取"企业 × 填报任务"**：一张报表生成一个 XML、一个 Zip。Zip 是国资委对接系统的硬性要求（历史原因），不是我们选的。
+3. **上报任务支持自动发放**：`biz_report_task` 带 `cron_expr`，按月/周/年自动生成。最小链路先用手工触发，字段先留好。
+
+**暂不做但要在面试里能提**：数据脱敏（`biz_indicator` 预留 `is_sensitive` 标记）、上报前安全检查（校验值域/合规性）。这两块最小链路不实现，讲清"预留了位置、知道怎么加"即可。
 
 **原则**：一个服务只写自己的表。file-service **不直连 core 的业务表**，报文通过 Feign 拉、结果通过 Feign 回调。这条边界就是"旧系统按模块拆、状态归属没拆干净"的反面教材对照。
 
@@ -155,7 +165,12 @@
 
 ### P1 数据层落地（1 天）⭐
 
-- [ ] 新增 `mysql-init/02-report-schema.sql`：建库 `report_db` + 7 张表（见 3.2）+ 索引
+- [ ] 在 `mysql-init/report_db.sql` 里写 9 张表 DDL（见 3.2）+ 索引，**这是业务 DDL 的唯一来源**
+  - 空数据卷时：容器初始化会按字母序自动执行（`mysql-schema.sql` → `report_db.sql`），即 `down -v` 后一键重建全库
+  - 已有数据卷时：init 不会重跑，改动后手工执行**同一个文件**
+  - 脚本必须自带 `CREATE DATABASE IF NOT EXISTS report_db;` + `USE report_db;`，否则会建到 `nacos` 库
+  - 全部用 `CREATE TABLE IF NOT EXISTS`，保证可反复执行
+- [ ] 手工执行：`docker exec -i nacos-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < mysql-init/report_db.sql`
   - 关键索引：`biz_report_record.uk_batch_no`、`file_artifact.uk_batch_no`、`biz_fill_data.uk_task_company(task_id, company_id)`、`biz_fill_item.uk_data_indicator(fill_data_id, indicator_id)`
   - 所有表带 `create_time` / `update_time`，`biz_fill_data` 带 `version int`
 - [ ] **注意**：`nacos-mysql-data` 卷已存在，`docker-entrypoint-initdb.d` **不会重跑**。用 Navicat（127.0.0.1:3307）或 `docker exec` 手工执行一次，并在 README 记下这个坑
@@ -362,7 +377,7 @@
 
 | # | 风险 | 触发信号 | 预案 |
 |---|---|---|---|
-| R1 | `mysql-init` 不重跑，业务表建不出来 | 库里只有 nacos 的表 | 手工执行 SQL；README 记坑 |
+| R1 | 业务表没建出来 / 建到了 `nacos` 库 | `Table doesn't exist`，或在 `nacos` 库里看到 `biz_*` | 手工执行 `mysql-init/report_db.sql`（脚本幂等）；执行前确认文件里有 `USE report_db` |
 | R2 | 端口冲突（MinIO 9000/9001 与 gateway/file 撞） | 容器起不来 / 访问串台 | MinIO 固定 9100/9101 |
 | R3 | RocketMQ 消费者收不到消息 | 生产成功但无消费日志 | 设 `brokerIP1`，`docker logs` 看 broker 注册地址 |
 | R4 | Flowable 与 Boot 3.5 的线程池/Jackson 冲突 | 启动报 `applicationTaskExecutor` / 序列化异常 | 关 `async-executor-activate`；Flowable 版本提到 7.1.0 |

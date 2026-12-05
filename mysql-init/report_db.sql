@@ -1,0 +1,263 @@
+-- ============================================================
+-- report-system 业务库建表脚本
+-- ------------------------------------------------------------
+-- 用途：在 report_db 中创建 7 张业务表 + 2 张技术表
+-- 模型说明：docs/er.md
+--
+-- 本文件是业务 DDL 的**唯一来源**，两种执行方式：
+--
+-- ① 自动：数据卷为空时，MySQL 容器启动会自动执行本目录下所有 .sql
+--    执行顺序按文件名字母序：mysql-schema.sql（Nacos 表）→ report_db.sql（业务表）
+--    所以「docker compose down -v && docker compose up -d」＝ 全库一键重建
+--    前提：本脚本自带 CREATE DATABASE + USE，否则会建到 nacos 库里
+--
+-- ② 手工：数据卷已存在时 init 脚本不会重跑，改动后手工执行
+--    docker exec -i nacos-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < mysql-init/report_db.sql
+--
+-- 设计原则：脚本可反复执行（全部 IF NOT EXISTS），不建物理外键
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS report_db
+    DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE report_db;
+
+
+-- ============================================================
+-- 一、模板层：国资委统一下发，全局一套，不带 company_id
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 1. biz_report 报表定义
+-- 编码没有父节点，所以是全局唯一
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report
+(
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    report_code VARCHAR(64)     NOT NULL COMMENT '报表编码，如 DZBB',
+    report_name VARCHAR(128)    NOT NULL COMMENT '报表名称',
+    period_type VARCHAR(16)     NOT NULL DEFAULT 'QUARTER' COMMENT '周期类型：MONTH/QUARTER/YEAR',
+    sort_no     INT             NOT NULL DEFAULT 0 COMMENT '任务下报表顺序',
+    status      TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_code (report_code)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='报表定义（国资委下发模板）';
+
+
+-- ------------------------------------------------------------
+-- 2. biz_indicator 指标字典（树形）
+-- parent_id NOT NULL DEFAULT 0：根节点用 0，绝不能用 NULL
+--   MySQL 唯一索引中 NULL 不参与比较，根节点存 NULL 会让唯一键对它失效
+-- 唯一键是 (report_id, parent_id, indicator_code) 三段，不是 uk(indicator_code)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_indicator
+(
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    report_id      BIGINT UNSIGNED NOT NULL COMMENT '所属报表',
+    parent_id      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父节点ID，0=根节点',
+    indicator_code VARCHAR(64)     NOT NULL COMMENT '指标编码，同一父节点下唯一',
+    indicator_name VARCHAR(128)    NOT NULL COMMENT '指标名称',
+    node_type      TINYINT         NOT NULL DEFAULT 2 COMMENT '节点类型：1分组(不可填) 2指标(可填)',
+    data_type      TINYINT         NOT NULL DEFAULT 1 COMMENT '数据类型：1数值 2文本 3日期',
+    unit           VARCHAR(16)              DEFAULT NULL COMMENT '单位：万元/人/%',
+    `precision`    TINYINT         NOT NULL DEFAULT 2 COMMENT '小数位，转XML时格式化用',
+    sort_no        INT             NOT NULL DEFAULT 0 COMMENT '同级顺序，按10/20/30留空',
+    is_required    TINYINT         NOT NULL DEFAULT 0 COMMENT '是否必填：1是 0否',
+    is_sensitive   TINYINT         NOT NULL DEFAULT 0 COMMENT '是否敏感指标（脱敏预留）：1是 0否',
+    status         TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    create_time    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_parent_code (report_id, parent_id, indicator_code),
+    KEY idx_report_parent_sort (report_id, parent_id, sort_no)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='指标字典（树形，全局统一）';
+
+
+-- ============================================================
+-- 二、任务层：上报任务 → 填报任务 → 填报数据 → 填报明细
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 3. biz_report_task 上报任务
+-- trigger_type + cron_expr 支持按月/周/年自动发放
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report_task
+(
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    task_code    VARCHAR(64)     NOT NULL COMMENT '上报任务编码',
+    task_name    VARCHAR(128)    NOT NULL COMMENT '任务名称，如 2026Q1 国资上报',
+    period VARCHAR (16) NOT NULL COMMENT '所属周期，如 2026Q1',
+    trigger_type VARCHAR(16)     NOT NULL DEFAULT 'MANUAL' COMMENT '发放方式：MANUAL手动 CRON定时',
+    cron_expr    VARCHAR(64)              DEFAULT NULL COMMENT '自动发放规则，如 0 0 9 1 * ?',
+    deadline     DATETIME                 DEFAULT NULL COMMENT '上报截止时间',
+    status       TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1草稿 2已发布 3已完成',
+    create_time  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_task_code (task_code),
+    KEY idx_status_deadline (status, deadline)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='上报任务（一次上报活动）';
+
+
+-- ------------------------------------------------------------
+-- 4. biz_fill_task 填报任务
+-- 同一次上报里同一张报表只有一条任务
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_fill_task
+(
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    report_task_id BIGINT UNSIGNED NOT NULL COMMENT '上报任务ID',
+    report_id      BIGINT UNSIGNED NOT NULL COMMENT '报表ID',
+    deadline       DATETIME                 DEFAULT NULL COMMENT '填报截止时间',
+    status         TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1待填报 2填报中 3已完成',
+    create_time    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_task_report (report_task_id, report_id),
+    KEY idx_report (report_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='填报任务（上报任务×报表）';
+
+
+-- ------------------------------------------------------------
+-- 5. biz_fill_data 填报数据（全链路核心）
+-- biz_status 是业务状态，与 Flowable 的流程状态严格分开
+-- version 供 MyBatis-Plus @Version 乐观锁使用
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_fill_data
+(
+    id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    fill_task_id        BIGINT UNSIGNED NOT NULL COMMENT '填报任务ID',
+    report_id           BIGINT UNSIGNED NOT NULL COMMENT '报表ID（冗余，便于按报表查询）',
+    company_id          BIGINT UNSIGNED NOT NULL COMMENT '上报企业ID',
+    biz_status          TINYINT         NOT NULL DEFAULT 0 COMMENT '业务状态：0待填报 1待审批 2已退回 3待上报 4上报中 5已上报 6上报失败',
+    process_instance_id VARCHAR(64)              DEFAULT NULL COMMENT 'Flowable流程实例ID',
+    version             INT             NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    submit_time         DATETIME                 DEFAULT NULL COMMENT '提交审批时间',
+    create_time         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_task_company (fill_task_id, company_id),
+    KEY idx_company_status (company_id, biz_status),
+    KEY idx_process_instance (process_instance_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='填报数据（企业×填报任务）';
+
+
+-- ------------------------------------------------------------
+-- 6. biz_fill_item 填报明细
+-- value 统一存字符串，按 indicator.data_type 解释：
+--   数值指标也能存 "1000.00"，转 XML 时按 precision 格式化
+--   比 DECIMAL 灵活（同一列要容纳数值/文本/日期三类指标）
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_fill_item
+(
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    fill_data_id BIGINT UNSIGNED NOT NULL COMMENT '填报数据ID',
+    indicator_id BIGINT UNSIGNED NOT NULL COMMENT '指标ID',
+    `value`      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '填报值，按指标 data_type 解释',
+    create_time  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_data_indicator (fill_data_id, indicator_id),
+    KEY idx_indicator (indicator_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='填报明细（指标级值）';
+
+
+-- ============================================================
+-- 三、上报层 + 技术表
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 7. biz_report_record 上报批次（幂等核心）
+-- batch_no 确定性生成，重试复用，绝不重建
+-- 批次粒度 = 企业 × 填报任务：一张报表一个 XML 一个 Zip
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report_record
+(
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    batch_no      VARCHAR(64)     NOT NULL COMMENT '上报批次号 RPT_{fillDataId}_{yyyyMMdd}',
+    fill_data_id  BIGINT UNSIGNED NOT NULL COMMENT '填报数据ID',
+    report_status TINYINT         NOT NULL DEFAULT 0 COMMENT '上报状态：0处理中 1成功 2失败',
+    file_url      VARCHAR(512)             DEFAULT NULL COMMENT '文件地址（Zip 或 MinIO 对象键）',
+    error_msg     VARCHAR(512)             DEFAULT NULL COMMENT '失败原因',
+    retry_count   INT             NOT NULL DEFAULT 0 COMMENT '重试次数',
+    create_time   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_batch_no (batch_no),
+    KEY idx_fill_data (fill_data_id),
+    KEY idx_status_time (report_status, update_time)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='上报批次（幂等凭据）';
+
+
+-- ------------------------------------------------------------
+-- 8. sys_outbox 本地消息表（技术表）
+-- 与业务事务同库同事务写入，由定时中继任务扫描发送
+-- 同一 biz_key 可能有多条（重试），所以 biz_key 不加唯一索引
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys_outbox
+(
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    biz_key         VARCHAR(64)     NOT NULL COMMENT '业务键，此处为批次号',
+    topic           VARCHAR(128)    NOT NULL COMMENT '消息主题',
+    payload         TEXT            NOT NULL COMMENT '消息体，只放ID不放业务快照',
+    status          TINYINT         NOT NULL DEFAULT 0 COMMENT '状态：0待发送 1已发送 2失败',
+    retry_count     INT             NOT NULL DEFAULT 0 COMMENT '重试次数',
+    next_retry_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '下次重试时间',
+    create_time     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_status_next (status, next_retry_time)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='本地消息表（保证事务与消息最终一致）';
+
+
+-- ------------------------------------------------------------
+-- 9. file_artifact 文件产物（技术表，归 file-service 写）
+-- object_key / file_name 允许为空：认领阶段只知道 batch_no，
+-- 上传成功后才回写对象键，所以不能设 NOT NULL
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS file_artifact
+(
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    batch_no    VARCHAR(64)     NOT NULL COMMENT '上报批次号',
+    object_key  VARCHAR(512)             DEFAULT NULL COMMENT 'MinIO对象键，上传成功后回写',
+    file_name   VARCHAR(255)             DEFAULT NULL COMMENT '文件名',
+    file_size   BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+    md5         CHAR(32)                 DEFAULT NULL COMMENT 'MD5校验值',
+    status      TINYINT         NOT NULL DEFAULT 0 COMMENT '状态：0处理中 1成功 2失败',
+    error_msg   VARCHAR(512)             DEFAULT NULL COMMENT '失败原因',
+    create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_batch_no (batch_no)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='文件产物（MinIO存储）';
+
+
+-- ============================================================
+-- 执行后自检（手工跑，别写进脚本）
+-- ------------------------------------------------------------
+-- show tables from report_db;           -- 应看到 9 张表
+-- show tables from nacos;               -- 不应出现 biz_*
+-- show create table biz_indicator\G     -- 确认 parent_id 是 NOT NULL DEFAULT 0
+-- show index from biz_indicator;        -- 确认唯一键是 (report_id, parent_id, indicator_code)
+-- show create table biz_report_record\G -- 确认 uk_batch_no
+-- ============================================================

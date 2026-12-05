@@ -169,7 +169,8 @@ report-system/
 ├── config/
 │   └── nacos-log4j2.xml        # Nacos 客户端日志配置
 ├── mysql-init/
-│   └── mysql-schema.sql        # Nacos 自身建表脚本（业务表待补）
+│   ├── mysql-schema.sql        # Nacos 自身建表脚本
+│   └── report_db.sql           # 业务库建表脚本（唯一来源，空卷时自动执行）
 ├── report-gateway/             # :9100
 ├── report-core-service/        # :9102
 ├── report-file-service/        # :9101
@@ -198,6 +199,8 @@ report-system/
 |---|---|
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 目标架构、数据表设计、P0–P9 实施阶段、风险预案 |
 | [`docs/STUDY-PLAN.md`](docs/STUDY-PLAN.md) | 七周复习节奏、每日任务、卡点预案、自测题 |
+| [`docs/er.md`](docs/er.md) | 数据模型：9 张表的 ER（Mermaid）、字段清单、三条硬约束 |
+| [`docs/sql-review.md`](docs/sql-review.md) | MySQL 语句复习卡：DDL/DML/查询/事务/排查，例子取自本项目 9 张表 |
 | [`docs/PITFALLS.md`](docs/PITFALLS.md) | 踩坑记录：现象 / 原因 / 解决 / 教训，按 Git、配置、基础设施、日志分类 |
 
 ---
