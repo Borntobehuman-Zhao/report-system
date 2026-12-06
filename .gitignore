@@ -96,6 +96,14 @@ compose.override.yml
 compose.override.yaml
 
 # ======================
+# 本地学习笔记（不入库，只留在本机）
+# ======================
+docs/er.md
+docs/sql-review.md
+docs/sql-exercises.md
+docs/PITFALLS.md
+
+# ======================
 # 工具与项目私有目录（不入库）
 # ======================
 .workbuddy/

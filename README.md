@@ -199,9 +199,8 @@ report-system/
 |---|---|
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 目标架构、数据表设计、P0–P9 实施阶段、风险预案 |
 | [`docs/STUDY-PLAN.md`](docs/STUDY-PLAN.md) | 七周复习节奏、每日任务、卡点预案、自测题 |
-| [`docs/er.md`](docs/er.md) | 数据模型：9 张表的 ER（Mermaid）、字段清单、三条硬约束 |
-| [`docs/sql-review.md`](docs/sql-review.md) | MySQL 语句复习卡：DDL/DML/查询/事务/排查，例子取自本项目 9 张表 |
-| [`docs/PITFALLS.md`](docs/PITFALLS.md) | 踩坑记录：现象 / 原因 / 解决 / 教训，按 Git、配置、基础设施、日志分类 |
+
+> 另有几份本地学习笔记（数据模型 ER、SQL 复习卡、练习题、踩坑记录），未纳入仓库分发。
 
 ---
 
