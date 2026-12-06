@@ -23,7 +23,7 @@ public class BizIndicator {
     private Integer nodeType;
     private Integer dataType;
     private String unit;
-    @TableField("precision")
+    @TableField("`precision`")
     private Integer precision;
     private Integer sortNo;
     private Integer isRequired;
