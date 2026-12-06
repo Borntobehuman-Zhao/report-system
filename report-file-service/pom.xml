@@ -35,6 +35,9 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- W5 接入文件产物表时再加 MyBatis-Plus，并同步在 Nacos 配数据源；
+             现在加了却无数据源配置，启动会报 Failed to configure a DataSource -->
+
     </dependencies>
 
     <build>
