@@ -89,7 +89,7 @@
 
 **三条设计前提（业务给定，不是拍脑袋）**
 
-1. **指标字典全局统一**：指标由国资委统一发放，所有企业共用一套模板，所以字典表不带 `company_id`。"每企业一份指标"会让系统失去通用性。
+1. **指标字典全局统一**：指标由国资委统一发放，所有企业共用一套模板，所以字典表不带 `org_id`。"每企业一份指标"会让系统失去通用性。
 2. **批次粒度取"企业 × 填报任务"**：一张报表生成一个 XML、一个 Zip。Zip 是国资委对接系统的硬性要求（历史原因），不是我们选的。
 3. **上报任务支持自动发放**：`biz_report_task` 带 `cron_expr`，按月/周/年自动生成。最小链路先用手工触发，字段先留好。
 
@@ -171,7 +171,7 @@
   - 脚本必须自带 `CREATE DATABASE IF NOT EXISTS report_db;` + `USE report_db;`，否则会建到 `nacos` 库
   - 全部用 `CREATE TABLE IF NOT EXISTS`，保证可反复执行
 - [ ] 手工执行：`docker exec -i nacos-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < mysql-init/report_db.sql`
-  - 关键索引：`biz_report_record.uk_batch_no`、`file_artifact.uk_batch_no`、`biz_fill_data.uk_task_company(task_id, company_id)`、`biz_fill_item.uk_data_indicator(fill_data_id, indicator_id)`
+  - 关键索引：`biz_report_record.uk_batch_no`、`file_artifact.uk_batch_no`、`biz_fill_data.uk_task_org(fill_task_id, org_id)`、`biz_fill_item.uk_data_indicator(fill_data_id, indicator_id)`
   - 所有表带 `create_time` / `update_time`，`biz_fill_data` 带 `version int`
 - [ ] **注意**：`nacos-mysql-data` 卷已存在，`docker-entrypoint-initdb.d` **不会重跑**。用 Navicat（127.0.0.1:3307）或 `docker exec` 手工执行一次，并在 README 记下这个坑
 - [ ] core-service 引入 MyBatis-Plus + mysql-connector-j，在 Nacos 的 `report-core-service.yaml` 里配数据源（`allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai`）
@@ -305,9 +305,9 @@
 ### P8 MySQL 优化实证（0.5 天）⭐
 
 - [ ] 造数脚本：`biz_fill_data` / `biz_report_record` 各 10 万行（存储过程或 Python 生成 SQL）
-- [ ] 构造慢查询：`where company_id=? and biz_status in (3,4) order by update_time desc limit 20`（无联合索引）
+- [ ] 构造慢查询：`where org_id=? and biz_status in (3,4) order by update_time desc limit 20`（无联合索引）
 - [ ] `EXPLAIN` 记录：`type=ALL`、`rows=10w`、`Extra=Using filesort`
-- [ ] 加索引 `idx_company_status_time(company_id, biz_status, update_time)` → 再 `EXPLAIN`：`type=ref`、`rows<100`、`Using index condition`
+- [ ] 加索引 `idx_company_status_time(org_id, biz_status, update_time)` → 再 `EXPLAIN`：`type=ref`、`rows<100`、`Using index condition`
 - [ ] 实测耗时：`SET profiling=1` 或直接 `SELECT BENCHMARK`，记 before/after 毫秒数
 - [ ] 可选 ○：深翻页 `limit 100000,20` 改延迟关联
 - [ ] 结论写进 `docs/sql-optimization.md`：一条 SQL、两次 EXPLAIN、两个耗时数字

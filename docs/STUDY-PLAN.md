@@ -334,7 +334,7 @@
 1. 分布式锁和唯一索引都能防重复，你为什么两个都要？
 2. `type=ALL` 且 `rows=100000`，你的下一步动作是什么？
 3. 缓存为什么用"删除"而不是"更新"？
-4. 你的联合索引 `(company_id, biz_status, update_time)`，如果查询只带 `biz_status` 能命中吗？
+4. 你的联合索引 `(org_id, biz_status, update_time)`，如果查询只带 `biz_status` 能命中吗？
 5. 镜像从 800MB 降到 200MB，你做了什么？
 
 ### 验收标准

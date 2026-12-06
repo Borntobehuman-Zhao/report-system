@@ -24,7 +24,7 @@ USE report_db;
 
 
 -- ============================================================
--- 一、模板层：国资委统一下发，全局一套，不带 company_id
+-- 一、模板层：国资委统一下发，全局一套，不带组织字段
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -36,16 +36,17 @@ CREATE TABLE IF NOT EXISTS biz_report
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     report_code VARCHAR(64)     NOT NULL COMMENT '报表编码，如 DZBB',
     report_name VARCHAR(128)    NOT NULL COMMENT '报表名称',
+    template_version VARCHAR(32) NOT NULL DEFAULT '2026' COMMENT '模板版本：国资委改版时新增版本，老任务仍引用老版本',
     period_type VARCHAR(16)     NOT NULL DEFAULT 'QUARTER' COMMENT '周期类型：MONTH/QUARTER/YEAR',
     sort_no     INT             NOT NULL DEFAULT 0 COMMENT '任务下报表顺序',
     status      TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
     create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_report_code (report_code)
+    UNIQUE KEY uk_code_version (report_code, template_version)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_unicode_ci COMMENT ='报表定义（国资委下发模板）';
+  COLLATE = utf8mb4_unicode_ci COMMENT ='报表定义（国资委下发模板，按版本保存）';
 
 
 -- ------------------------------------------------------------
@@ -138,7 +139,7 @@ CREATE TABLE IF NOT EXISTS biz_fill_data
     id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     fill_task_id        BIGINT UNSIGNED NOT NULL COMMENT '填报任务ID',
     report_id           BIGINT UNSIGNED NOT NULL COMMENT '报表ID（冗余，便于按报表查询）',
-    company_id          BIGINT UNSIGNED NOT NULL COMMENT '上报企业ID',
+    org_id              BIGINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '填报单位ID：当前单主体固定为1，为多单位预留',
     biz_status          TINYINT         NOT NULL DEFAULT 0 COMMENT '业务状态：0待填报 1待审批 2已退回 3待上报 4上报中 5已上报 6上报失败',
     process_instance_id VARCHAR(64)              DEFAULT NULL COMMENT 'Flowable流程实例ID',
     version             INT             NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
@@ -146,12 +147,12 @@ CREATE TABLE IF NOT EXISTS biz_fill_data
     create_time         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_task_company (fill_task_id, company_id),
-    KEY idx_company_status (company_id, biz_status),
+    UNIQUE KEY uk_task_org (fill_task_id, org_id),
+    KEY idx_org_status (org_id, biz_status),
     KEY idx_process_instance (process_instance_id)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_unicode_ci COMMENT ='填报数据（企业×填报任务）';
+  COLLATE = utf8mb4_unicode_ci COMMENT ='填报数据（填报单位×填报任务）';
 
 
 -- ------------------------------------------------------------
