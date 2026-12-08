@@ -16,6 +16,9 @@
 
     <properties>
         <java.version>17</java.version>
+        <!-- 统一源码/资源编码，避免中文注释在编译时变乱码 -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
     <!--所有子模块共享的依赖：Lombok + Log4j2 日志实现
         默认日志 starter 只在这里统一排除一次：
@@ -135,6 +138,10 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- mvn spring-boot:run 启动的应用也用 UTF-8，避免控制台中文乱码 -->
+                    <jvmArguments>-Dfile.encoding=UTF-8</jvmArguments>
+                </configuration>
             </plugin>
         </plugins>
     </build>
