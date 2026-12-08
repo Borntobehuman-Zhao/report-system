@@ -2,8 +2,23 @@ package zyx.report.reportcoreservice.indicator.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import zyx.report.reportcoreservice.indicator.entity.BizIndicator;
+
+import java.util.List;
 
 @Mapper
 public interface BizIndicatorMapper extends BaseMapper<BizIndicator> {
+
+    @Select("""
+            select id, report_id, parent_id, indicator_code, indicator_name,
+                   node_type, data_type, unit, `precision`, sort_no,
+                   is_required, is_sensitive, status, create_time, update_time
+            from biz_indicator
+            where report_id = #{reportId} and status = 1
+            order by parent_id, sort_no
+            """)
+    List<BizIndicator> selectByReportOrdered(@Param("reportId") Long reportId);
+
 }

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import zyx.report.reportcoreservice.indicator.dto.IndicatorNode;
 import zyx.report.reportcoreservice.indicator.entity.BizIndicator;
 import zyx.report.reportcoreservice.indicator.service.IndicatorService;
 
@@ -29,4 +30,8 @@ public class IndicatorController {
         return indicatorService.selectByReport(reportId);
     }
 
+    @GetMapping("/tree")
+    public List<IndicatorNode> tree(@RequestParam Long reportId) {
+        return indicatorService.selectTree(reportId);
+    }
 }

@@ -37,6 +37,13 @@
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- IDEA 直接运行单个测试方法时需要 JUnit 启动器，
+             缺了会报 Failed to resolve org.junit.platform:junit-platform-launcher -->
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-log4j2</artifactId>
@@ -78,6 +85,53 @@
 
     <build>
         <plugins>
+            <!-- 固定使用 JDK 17 编译：系统 JAVA_HOME 指向 25 时，
+                 Maven 会通过 ~/.m2/toolchains.xml 找到 17，避免 Lombok 等
+                 注解处理器在高版本 JDK 上失效 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-toolchains-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>toolchain</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <toolchains>
+                        <jdk>
+                            <version>17</version>
+                        </jdk>
+                    </toolchains>
+                </configuration>
+            </plugin>
+            <!-- 显式声明 Lombok 注解处理器：
+                 JDK 23+ 起 javac 默认不再隐式扫描 classpath 上的注解处理器，
+                 不写这段，用高版本 JDK 跑 mvn 会出现 "找不到符号 log/getXxx" -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- 中文 Windows + JDK 17 默认 file.encoding=GBK，
+                         会导致 Nacos 拉回的 UTF-8 配置被按 GBK 解码，YAML 解析失败 -->
+                    <argLine>-Dfile.encoding=UTF-8</argLine>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
