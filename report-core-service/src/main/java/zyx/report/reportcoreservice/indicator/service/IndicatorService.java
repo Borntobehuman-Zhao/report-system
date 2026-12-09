@@ -24,21 +24,21 @@ public class IndicatorService {
 
     public List<BizIndicator> selectByReport(Long reportId) {
         return indicatorMapper.selectList(
-                Wrappers.<BizIndicator>lambdaQuery()
-                        .eq(BizIndicator::getReportId, reportId)
-                        .orderByAsc(BizIndicator::getParentId)
-                        .orderByAsc(BizIndicator::getSortNo));
+            Wrappers.<BizIndicator>lambdaQuery()
+                .eq(BizIndicator::getReportId, reportId)
+                .orderByAsc(BizIndicator::getParentId)
+                .orderByAsc(BizIndicator::getSortNo));
     }
 
     public List<IndicatorNode> selectTree(Long reportId) {
         List<IndicatorNode> nodes = indicatorMapper.selectByReportOrdered(reportId)
-                .stream().map(IndicatorService::toNode).toList();
+            .stream().map(IndicatorService::toNode).toList();
 
         // parent_id 在库里 NOT NULL DEFAULT 0，可直接和 0 比较
         Map<Long, List<IndicatorNode>> byParent = nodes.stream()
-                .filter(node -> node.getParentId() != 0)
-                .collect(Collectors.groupingBy(IndicatorNode::getParentId,
-                        LinkedHashMap::new, Collectors.toList()));
+            .filter(node -> node.getParentId() != 0)
+            .collect(Collectors.groupingBy(IndicatorNode::getParentId,
+                LinkedHashMap::new, Collectors.toList()));
 
         List<IndicatorNode> roots = new ArrayList<>();
         for (IndicatorNode n : nodes) {

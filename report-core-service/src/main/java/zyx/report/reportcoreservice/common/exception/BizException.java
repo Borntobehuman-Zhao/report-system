@@ -2,7 +2,7 @@ package zyx.report.reportcoreservice.common.exception;
 
 
 import lombok.Getter;
-import zyx.report.reportcoreservice.common.result.BizCodeEnum;
+import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 
 @Getter
 public class BizException extends RuntimeException {

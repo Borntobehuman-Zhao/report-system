@@ -3,12 +3,14 @@ package zyx.report.reportcoreservice.common.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import zyx.report.reportcoreservice.common.result.BizCodeEnum;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.reportcoreservice.common.result.JsonData;
 
 
@@ -68,6 +70,25 @@ public class GlobalExceptionHandler {
         return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(),
             "参数类型错误：" + e.getName());
     }
+
+    /**
+     * 路径不存在（Spring 6.1+ 抛 NoResourceFoundException）
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public JsonData<Void> handleNotFound(NoResourceFoundException e) {
+        log.warn("路径不存在：{}", e.getResourcePath());
+        return JsonData.buildCodeAndMsg(404000, "接口不存在：" + e.getResourcePath());
+    }
+
+    /**
+     * 方法不支持，如 GET 接口用 POST 访问
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public JsonData<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        log.warn("方法不支持：{}", e.getMethod());
+        return JsonData.buildCodeAndMsg(405000, "不支持的请求方法：" + e.getMethod());
+    }
+
 
     /**
      * 兜底：非预期异常，error + 全堆栈，但不返回给前端

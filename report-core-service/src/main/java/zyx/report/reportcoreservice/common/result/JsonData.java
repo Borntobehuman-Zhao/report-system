@@ -2,8 +2,8 @@ package zyx.report.reportcoreservice.common.result;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
+import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 
 @Data
 @AllArgsConstructor

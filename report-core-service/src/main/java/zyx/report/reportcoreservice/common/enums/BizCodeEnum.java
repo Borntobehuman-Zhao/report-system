@@ -1,4 +1,4 @@
-package zyx.report.reportcoreservice.common.result;
+package zyx.report.reportcoreservice.common.enums;
 
 import lombok.Getter;
 
