@@ -1,0 +1,38 @@
+package zyx.report.reportcoreservice.common.result;
+
+import lombok.Getter;
+
+
+/**
+ * 业务码：6 位数字，前 3 位代表服务，后 3 位代表具体错误
+ * 110 指标服务 / 120 任务服务 / 130 填报服务 / 140 上报服务 / 500 系统
+ */
+@Getter
+public enum BizCodeEnum {
+
+    SUCCESS(0, "成功"),
+
+    PARAM_ERROR(400000, "参数错误"),
+
+    INDICATOR_NOT_FOUND(110001, "指标不存在"),
+    INDICATOR_CODE_REPEAT(110002, "同级下指标编码重复"),
+
+    REPORT_NOT_FOUND(120001, "报表不存在"),
+    TASK_NOT_FOUND(120002, "上报任务不存在"),
+
+    FILL_DATA_NOT_FOUND(130001, "填报记录不存在"),
+    STATUS_TRANSITION_DENIED(130002, "非法的状态迁移"),
+
+    REPORT_RECORD_NOT_FOUND(140001, "上报批次不存在"),
+
+    INTERNAL_SERVER_ERROR(500000, "系统繁忙，请稍后重试");
+
+
+    private final Integer code;
+    private final String message;
+
+    BizCodeEnum(Integer code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+}
