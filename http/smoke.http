@@ -1,0 +1,8 @@
+### GET 树
+GET http://localhost:9102/indicator/tree?reportId=1
+
+### POST 空明细
+POST http://localhost:9102/fill/41/submit
+Content-Type: application/json
+
+{"items":[]}

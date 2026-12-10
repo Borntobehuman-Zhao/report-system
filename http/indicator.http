@@ -1,0 +1,76 @@
+### 1. 指标树（正常）
+# 期望：code=0，data 是 2 个根节点，各带 4 个 children
+GET {{baseUrl}}/indicator/tree?reportId=1
+
+> {%
+    client.test("返回成功", function () {
+        client.assert(response.body.code === 0, "code 应为 0，实际 " + response.body.code);
+    });
+    client.test("两个根节点", function () {
+        client.assert(response.body.data.length === 2, "应返回 2 个根节点");
+    });
+    client.test("叶子 children 是空数组", function () {
+        client.assert(Array.isArray(response.body.data[0].children[0].children), "叶子 children 应为 []");
+    });
+%}
+
+### 2. 指标扁平列表
+# 期望：code=0，data 是 10 条
+GET {{baseUrl}}/indicator/list?reportId=1
+
+> {%
+    client.test("已包装 JsonData", function () {
+        client.assert(response.body.code !== undefined, "返回体应有 code 字段，说明包了 JsonData");
+    });
+%}
+
+### 3. 报表不存在（空结果）
+# 期望：code=0，data 是空数组（不是 null，也不是报错）
+GET {{baseUrl}}/indicator/tree?reportId=99999
+
+> {%
+    client.test("空结果不报错", function () {
+        client.assert(response.body.code === 0, "空结果也应返回成功");
+        client.assert(response.body.data.length === 0, "data 应为空数组");
+    });
+%}
+
+### 4. 缺少参数
+# 期望：code=400000，"缺少参数：reportId"
+GET {{baseUrl}}/indicator/tree
+
+> {%
+    client.test("参数缺失", function () {
+        client.assert(response.body.code === 400000, "应为参数错误码");
+    });
+%}
+
+### 5. 参数类型错误
+# 期望：code=400000，"参数类型错误：reportId"
+GET {{baseUrl}}/indicator/tree?reportId=abc
+
+> {%
+    client.test("类型错误", function () {
+        client.assert(response.body.code === 400000, "应为参数错误码");
+    });
+%}
+
+### 6. 路径不存在
+# 期望：code=404000（不是 500000）
+GET {{baseUrl}}/indicator/nope
+
+> {%
+    client.test("404 不应落到系统异常", function () {
+        client.assert(response.body.code === 404000, "应为 404000，实际 " + response.body.code);
+    });
+%}
+
+### 7. 请求方法不支持
+# 期望：code=405000（不是 500000）
+POST {{baseUrl}}/indicator/tree?reportId=1
+
+> {%
+    client.test("405 不应落到系统异常", function () {
+        client.assert(response.body.code === 405000, "应为 405000，实际 " + response.body.code);
+    });
+%}

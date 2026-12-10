@@ -1,0 +1,38 @@
+### 0 先查待填报记录（在 Navicat 里执行，把下面的 40 换成查到的 id）
+# select id, biz_status from biz_fill_data where biz_status = 0 limit 5;
+
+### 1 正常提交（期望 code=0，库里状态变 1、明细 2 条）
+POST {{baseUrl}}/fill/40/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"12345.67"},{"indicatorId":4,"value":"8901.23"}]}
+
+### 2 重复提交（期望 code=130002，明细仍 2 条）
+POST {{baseUrl}}/fill/40/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"99999.99"}]}
+
+### 3 空明细（期望 code=400000 填报明细不能为空）
+POST {{baseUrl}}/fill/41/submit
+Content-Type: application/json
+
+{"items":[]}
+
+### 4 元素缺指标ID（期望 code=400000 指标ID不能为空）
+POST {{baseUrl}}/fill/41/submit
+Content-Type: application/json
+
+{"items":[{"value":"123"}]}
+
+### 5 填报值超长 600 字符（期望 code=400000，不是 500000）
+POST {{baseUrl}}/fill/41/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"{{$random.alphanumeric(600)}}"}]}
+
+### 6 记录不存在（期望 code=130001）
+POST {{baseUrl}}/fill/999999/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"1"}]}

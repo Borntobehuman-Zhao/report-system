@@ -1,0 +1,45 @@
+### 前提：先重启 report-core-service（让 hibernate-validator 生效）
+# 可用的待填报记录（biz_status = 0）：21 / 29 / 32 / 44 / 47
+# 提交过的 id 会变成 1，不能重复用，按顺序往下打即可
+
+### 1 正常提交 id=21（期望 code=0）
+POST {{baseUrl}}/fill/21/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"12345.67"},{"indicatorId":4,"value":"8901.23"}]}
+
+### 2 重复提交 id=21（期望 code=130002，明细仍 2 条）
+POST {{baseUrl}}/fill/21/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"1"}]}
+
+### 3 空明细 id=29（期望 code=400000 填报明细不能为空）
+POST {{baseUrl}}/fill/29/submit
+Content-Type: application/json
+
+{"items":[]}
+
+### 4 元素缺指标 id=29（期望 code=400000 指标ID不能为空）
+POST {{baseUrl}}/fill/29/submit
+Content-Type: application/json
+
+{"items":[{"value":"1"}]}
+
+### 5 填报值超长 id=29（期望 code=400000，不是 500000）
+POST {{baseUrl}}/fill/29/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"{{$random.alphanumeric(600)}}"}]}
+
+### 6 记录不存在（期望 code=130001）
+POST {{baseUrl}}/fill/999999/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"1"}]}
+
+### 7 回滚演示 id=32（需先改代码，见下方说明）
+POST {{baseUrl}}/fill/32/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"777"}]}
