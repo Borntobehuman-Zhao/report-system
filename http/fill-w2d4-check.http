@@ -43,3 +43,21 @@ POST {{baseUrl}}/fill/32/submit
 Content-Type: application/json
 
 {"items":[{"indicatorId":3,"value":"777"}]}
+
+
+
+### 8 自调用实验 id=44
+POST {{baseUrl}}/fill/44/wrong
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"777"}]}
+
+
+### 8 自调用实验 id=47
+POST {{baseUrl}}/fill/47/wrong
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"777"}]}
+
+
+

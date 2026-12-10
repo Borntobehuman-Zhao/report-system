@@ -53,15 +53,6 @@ public class FillService {
         }
     }
 
-    public void wrongOuter(Long id, List<BizFillItem> items) {
-        wrongInner(id, items);          // this 调用，绕过代理
-    }
 
-    @Transactional(rollbackFor = Exception.class)
-    public void wrongInner(Long id, List<BizFillItem> items) {
-        fillItemMapper.deleteByFillDataId(id);
-        fillItemMapper.insertBatch(items);
-        throw new RuntimeException("故意失败");
-    }
 }
 
