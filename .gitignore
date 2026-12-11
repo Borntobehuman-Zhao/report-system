@@ -126,3 +126,4 @@ docs/diagrams/
 .DS_Store
 Thumbs.db
 desktop.ini
+docs/*.xlsx

@@ -1,0 +1,31 @@
+### 1 创建上报任务（期望 code=0，data 是新任务 id）
+POST {{baseUrl}}/task
+Content-Type: application/json
+
+{"taskCode":"RT2027Q2","taskName":"2027年二季度国资上报","period":"2027Q2","triggerType":"MANUAL","deadline":"2027-06-20T18:00:00"}
+
+### 2 任务编码重复（期望 code=120003）
+POST {{baseUrl}}/task
+Content-Type: application/json
+
+{"taskCode":"RT2027Q1","taskName":"重复编码测试","period":"2027Q1","triggerType":"MANUAL","deadline":"2027-03-20T18:00:00"}
+
+### 3 缺少名称（期望 code=400000 任务名称不能为空）
+POST {{baseUrl}}/task
+Content-Type: application/json
+
+{"taskCode":"RT2027Q2","period":"2027Q2","triggerType":"MANUAL"}
+
+### 4 发布任务（期望 code=0，data=50，即派生 50 条填报任务）
+# 把 51 换成第 1 步返回的 id
+POST {{baseUrl}}/task/53/publish
+
+### 5 重复发布（期望 code=130002，只有草稿可发布）
+POST {{baseUrl}}/task/51/publish
+
+### 6 任务不存在（期望 code=120002）
+GET {{baseUrl}}/task/999999
+
+### 7 幂等验证（需手工：直接调 deriveFillTasks 两次）
+# 或用 SQL 看条数，见 fill 侧说明：
+# select count(*) from biz_fill_task where report_task_id = 51;   -- 期望 50，不是 100

@@ -74,3 +74,26 @@ POST {{baseUrl}}/indicator/tree?reportId=1
         client.assert(response.body.code === 405000, "应为 405000，实际 " + response.body.code);
     });
 %}
+
+
+### 详情
+GET {{baseUrl}}/indicator/3
+
+### 新增（不传 id）
+POST {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"reportId":1,"parentId":1,"indicatorCode":"05","indicatorName":"新增测试指标","nodeType":2,"sortNo":50}
+
+### 修改（传 id）
+PUT {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"id":51,"reportId":1,"parentId":1,"indicatorCode":"05","indicatorName":"改过的名字","nodeType":2,"sortNo":50}
+
+### 修改但不传 id（期望 400000 修改时必须指定 id）
+PUT {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"reportId":1,"parentId":1,"indicatorCode":"06","indicatorName":"没id","nodeType":2}
+

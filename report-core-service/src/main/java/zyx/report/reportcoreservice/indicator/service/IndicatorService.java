@@ -5,8 +5,13 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
+import zyx.report.reportcoreservice.common.exception.BizException;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorNode;
+import zyx.report.reportcoreservice.indicator.dto.IndicatorSaveDTO;
 import zyx.report.reportcoreservice.indicator.entity.BizIndicator;
 import zyx.report.reportcoreservice.indicator.mapper.BizIndicatorMapper;
 
@@ -54,10 +59,90 @@ public class IndicatorService {
         return roots;
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public Long create(IndicatorSaveDTO dto) {
+        validateParent(dto.getReportId(), dto.getParentId());
+        BizIndicator entity = toEntity(dto);
+        entity.setStatus(1);
+        try {
+            indicatorMapper.insert(entity);
+        } catch (DuplicateKeyException e) {
+            throw new BizException(BizCodeEnum.INDICATOR_CODE_REPEAT,
+                "reportId=" + dto.getReportId() + ", code=" + dto.getIndicatorCode());
+        }
+        return entity.getId();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void update(IndicatorSaveDTO dto) {
+        BizIndicator exist = indicatorMapper.selectById(dto.getId());
+        if (exist == null) {
+            throw new BizException(BizCodeEnum.INDICATOR_NOT_FOUND, "id=" + dto.getId());
+        }
+        validateParent(dto.getReportId(), dto.getParentId());
+        BizIndicator entity = toEntity(dto);
+        try {
+            indicatorMapper.updateById(entity);
+        } catch (DuplicateKeyException e) {
+            throw new BizException(BizCodeEnum.INDICATOR_CODE_REPEAT, "编码冲突");
+        }
+    }
+
+    /**
+     * 停用，不做物理删除：biz_fill_item 里可能已有引用
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void disable(Long id) {
+        BizIndicator exist = indicatorMapper.selectById(id);
+        if (exist == null) {
+            throw new BizException(BizCodeEnum.INDICATOR_NOT_FOUND, "id=" + id);
+        }
+        indicatorMapper.update(null, Wrappers.<BizIndicator>lambdaUpdate()
+            .eq(BizIndicator::getId, id)
+            .set(BizIndicator::getStatus, 0));
+    }
+
+    public BizIndicator detail(Long id) {
+        BizIndicator entity = indicatorMapper.selectById(id);
+        if (entity == null) {
+            throw new BizException(BizCodeEnum.INDICATOR_NOT_FOUND, "id=" + id);
+        }
+        return entity;
+    }
+
+    /**
+     * 父节点必须存在、同报表、且是分组节点 —— 否则会产生"孤儿"节点，在树里静默消失
+     */
+    private void validateParent(Long reportId, Long parentId) {
+        if (parentId == null || parentId == 0L) {
+            return;
+        }
+        BizIndicator parent = indicatorMapper.selectById(parentId);
+        if (parent == null) {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "父节点不存在");
+        }
+        if (!parent.getReportId().equals(reportId)) {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "父节点不属于同一张报表");
+        }
+        if (parent.getNodeType() != 1) {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "只能挂在分组节点下");
+        }
+    }
+
     //将BizIndicator转换为IndicatorNode
     private static IndicatorNode toNode(BizIndicator entity) {
         IndicatorNode node = new IndicatorNode();
         BeanUtils.copyProperties(entity, node);
         return node;
     }
+
+    /**
+     * IndicatorSaveDTO → BizIndicator，只复制同名字段
+     */
+    private static BizIndicator toEntity(IndicatorSaveDTO dto) {
+        BizIndicator entity = new BizIndicator();
+        BeanUtils.copyProperties(dto, entity);
+        return entity;
+    }
 }
+
