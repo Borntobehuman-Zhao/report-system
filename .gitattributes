@@ -1,2 +1,21 @@
+# 统一换行符：仓库内一律 LF，检出时也保持 LF
+# 与 .editorconfig 的 end_of_line = lf 保持一致，避免 core.autocrlf 反复转换
+* text=auto eol=lf
+
+# 例外：Windows 脚本必须是 CRLF，否则 cmd 解析出错
 /mvnw text eol=lf
 *.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 二进制文件不做换行符转换，防止损坏
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.jar binary
+*.zip binary
+*.gz binary
