@@ -9,7 +9,15 @@ import zyx.report.reportcoreservice.fill.dto.FillSubmitDTO;
 import zyx.report.reportcoreservice.fill.entity.BizFillItem;
 import zyx.report.reportcoreservice.fill.service.FillService;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/fill")
@@ -24,6 +32,51 @@ public class FillController {
         return JsonData.buildSuccess();
     }
 
+
+    @GetMapping("/concurrent-test")
+    public JsonData<Map<String, Object>> concurrentTest(
+        @RequestParam Long id,
+        @RequestParam(defaultValue = "10") int n) throws InterruptedException {
+
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        CountDownLatch start = new CountDownLatch(1);   // 发令枪
+        CountDownLatch done = new CountDownLatch(n);    // 等所有线程结束
+        AtomicInteger success = new AtomicInteger();
+        Map<String, Integer> errors = new ConcurrentHashMap<>();
+
+        for (int i = 0; i < n; i++) {
+            final int seq = i;
+            pool.submit(() -> {
+                try {
+                    start.await();                       // 所有线程卡在这里
+                    BizFillItem item = new BizFillItem();
+                    item.setIndicatorId(3L);
+                    item.setValue("T" + seq);            // 每个线程自己的数据，不共享对象
+                    List<BizFillItem> items = new ArrayList<>();
+                    items.add(item);
+
+                    fillService.submit(id, items);       // ← 真正被抢的方法
+                    success.incrementAndGet();
+                } catch (Exception e) {
+                    errors.merge(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(),
+                        1, Integer::sum);
+                } finally {
+                    done.countDown();
+                }
+            });
+        }
+
+        start.countDown();       // 开枪
+        done.await();            // 等 10 个都结束
+        pool.shutdown();
+
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("threads", n);
+        r.put("success", success.get());
+        r.put("fail", n - success.get());
+        r.put("errors", errors);
+        return JsonData.buildSuccess(r);
+    }
 
     private List<BizFillItem> toEntities(List<FillItemDTO> items) {
         return items.stream()

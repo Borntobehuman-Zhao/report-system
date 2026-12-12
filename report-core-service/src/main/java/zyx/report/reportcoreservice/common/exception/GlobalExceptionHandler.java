@@ -23,8 +23,9 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BizException.class)
     public JsonData<Void> handleBizException(BizException e) {
-        log.warn("业务异常 code={} detail={}", e.getCode(), e.getMessage());
-        return JsonData.buildCodeAndMsg(e.getCode(), e.getMessage());
+        log.warn("业务异常 code={} msg={} detail={}",
+            e.getBizCodeEnum().getCode(), e.getBizCodeEnum().getMessage(), e.getMessage());
+        return JsonData.buildCodeAndMsg(e.getBizCodeEnum().getCode(), e.getBizCodeEnum().getMessage());
     }
 
     /**

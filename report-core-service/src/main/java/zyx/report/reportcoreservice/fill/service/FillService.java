@@ -39,20 +39,18 @@ public class FillService {
                 "当前状态 " + from.getDesc() + " 不允许提交");
         }
 
-        // ③ 写明细：先删后插，保证重复提交不会撞唯一键
+        // ③ CAS：并发下的最终防线
+        int rows = fillDataMapper.casStatus(fillDataId, from.getCode(), BizStatus.WAIT_APPROVE.getCode());
+        if (rows == 0) {
+            throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "并发冲突，请重试");
+        }
+
+        // ④ 写明细：先删后插，保证重复提交不会撞唯一键
         fillItemMapper.deleteByFillDataId(fillDataId);
         for (BizFillItem item : items) {
             item.setFillDataId(fillDataId);
         }
         fillItemMapper.insertBatch(items);
-
-        // ④ CAS：并发下的最终防线
-        int rows = fillDataMapper.casStatus(fillDataId, from.getCode(), BizStatus.WAIT_APPROVE.getCode());
-        if (rows == 0) {
-            throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "并发冲突，请重试");
-        }
     }
-
-
 }
 

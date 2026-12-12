@@ -7,13 +7,11 @@ import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 @Getter
 public class BizException extends RuntimeException {
 
-    private final Integer code;
-    private final String message;
+    private final BizCodeEnum bizCodeEnum;
 
     public BizException(BizCodeEnum bizCodeEnum) {
         super(bizCodeEnum.getMessage());
-        this.code = bizCodeEnum.getCode();
-        this.message = bizCodeEnum.getMessage();
+        this.bizCodeEnum = bizCodeEnum;
     }
 
     /**
@@ -21,7 +19,6 @@ public class BizException extends RuntimeException {
      */
     public BizException(BizCodeEnum bizCodeEnum, String detail) {
         super(detail);
-        this.code = bizCodeEnum.getCode();
-        this.message = bizCodeEnum.getMessage();
+        this.bizCodeEnum = bizCodeEnum;
     }
 }
