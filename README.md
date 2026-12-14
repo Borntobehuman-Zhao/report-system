@@ -165,9 +165,14 @@ mvn -pl report-gateway      spring-boot:run
 report-system/
 ├── docs/                       # 路线与学习计划
 │   ├── ROADMAP.md
-│   └── STUDY-PLAN.md
-├── config/
-│   └── nacos-log4j2.xml        # Nacos 客户端日志配置
+│   ├── STUDY-PLAN.md
+│   ├── PLAN-W3-W7.md           # W3 起的执行方案（新）
+│   └── NAMING.md               # 命名约定
+├── http/                       # IDEA HTTP Client 请求集（随仓库走）
+│   ├── http-client.env.json    # baseUrl 等环境变量
+│   ├── indicator.http
+│   ├── fill.http
+│   └── task.http
 ├── mysql-init/
 │   ├── mysql-schema.sql        # Nacos 自身建表脚本
 │   └── report_db.sql           # 业务库建表脚本（唯一来源，空卷时自动执行）

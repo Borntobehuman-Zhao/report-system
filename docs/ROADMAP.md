@@ -24,7 +24,7 @@
 | Maven 父工程 | ✅ | Boot 3.5.16 / Java 17 / SCA 2025.0.0.0 / Spring Cloud 2025.0.0 |
 | 三模块骨架 | ✅ | `report-gateway`(9000) / `report-file-service`(9001) / `report-core-service`(9002) |
 | Nacos 注册+配置 | ✅ | 三服务均已接入，配置全部外置到 Nacos（`config-import` 方式） |
-| 日志 | ✅ | Log4j2 + `config/nacos-log4j2.xml`，Nacos 客户端日志已收口 |
+| 日志 | ✅ | Log4j2 统一收口，Nacos 客户端 logger 在 `log4j2.xml` 内单独降级（WARN / NotifyCenter OFF） |
 | Docker Compose | ✅ 部分 | MySQL 8.0.30(3307) + Nacos v3.0.3(8080/8848/9848)，**仅这两个** |
 | 启动联动 | ✅ | `spring-boot-docker-compose`，`lifecycle-management: start-only` |
 

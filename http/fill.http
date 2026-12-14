@@ -1,5 +1,7 @@
-### 0 先查待填报记录（在 Navicat 里执行，把下面的 40 换成查到的 id）
-# select id, biz_status from biz_fill_data where biz_status = 0 limit 5;
+### 0 用法说明
+# 每次测试前先查一条可用的待填报记录（提交过就变成 1，不能重复用）：
+#   select id, biz_status from biz_fill_data where biz_status = 0 limit 5;
+# 把下面请求里的 id 换成查到的那个。接口前置状态：biz_status 必须是 0。
 
 ### 1 正常提交（期望 code=0，库里状态变 1、明细 2 条）
 POST {{baseUrl}}/fill/40/submit
@@ -37,15 +39,18 @@ Content-Type: application/json
 
 {"items":[{"indicatorId":3,"value":"1"}]}
 
-
-
-
-### 10 线程抢同一条记录
+### 7 10 线程抢同一条记录（CAS 前置后：success=1，errors 全是业务拒绝，无 Deadlock）
 GET {{baseUrl}}/fill/concurrent-test?id=29&n=10
 
-### 11 线程抢同一条记录 代码修改后先CAS再写明细
-GET {{baseUrl}}/fill/concurrent-test?id=44&n=
-
-
-### 12 线程抢同一条记录 代码修改后先CAS再写明细,修改异常返回结果
-GET {{baseUrl}}/fill/concurrent-test?id=47&n=10
+### 8 并发验证的操作步骤（非请求，代码级验证，做完记得还原）
+# ① 事务回滚验证
+#    在 FillService 的 insertBatch 之后、方法最后一行加：throw new RuntimeException("故意失败");
+#    跑一次提交（换一条 biz_status=0 的记录），然后查：
+#      select biz_status from biz_fill_data where id = ?;          -- 期望还是 0
+#      select count(*) from biz_fill_item where fill_data_id = ?;  -- 期望 0 条
+#    验证完删掉 throw，否则所有提交都会 500。
+#
+# ② 自调用失效实验
+#    wrongOuter() 里 this.wrongInner()，@Transactional 加在 inner 上 → 明细留下（不回滚）
+#    把注解挪到 outer 上 → 明细 0 条（回滚）
+#    注意：wrongInner 里必须自己 setFillDataId，否则插入失败，"0 条"是假回滚。
