@@ -54,3 +54,24 @@ GET {{baseUrl}}/fill/concurrent-test?id=29&n=10
 #    wrongOuter() 里 this.wrongInner()，@Transactional 加在 inner 上 → 明细留下（不回滚）
 #    把注解挪到 outer 上 → 明细 0 条（回滚）
 #    注意：wrongInner 里必须自己 setFillDataId，否则插入失败，"0 条"是假回滚。
+
+### 9 指标不属于本报表（期望 400000，提交后状态仍为 0）
+# indicatorId=7 属于报表 2（营业成本），不能提交到报表 1 的填报
+POST {{baseUrl}}/fill/32/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":7,"value":"1"}]}
+
+### 10 提交分组节点（期望 400000，nodeType=1 不可填）
+# indicatorId=1 是分组节点，不能有值
+POST {{baseUrl}}/fill/32/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":1,"value":"1"}]}
+
+### 11 缺必填指标（期望 400000 或 130003，取决于校验实现）
+# 该报表 is_required=1 的指标未全部填值
+POST {{baseUrl}}/fill/32/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":3,"value":"1"}]}

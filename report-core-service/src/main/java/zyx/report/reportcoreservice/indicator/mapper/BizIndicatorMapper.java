@@ -21,4 +21,14 @@ public interface BizIndicatorMapper extends BaseMapper<BizIndicator> {
             """)
     List<BizIndicator> selectByReportOrdered(@Param("reportId") Long reportId);
 
+    /** 查某报表下所有"必填 + 叶子 + 启用"的指标 ID */
+    @Select("""
+        select id from biz_indicator
+         where report_id = #{reportId}
+           and is_required = 1
+           and node_type = 2
+           and status = 1
+        """)
+    List<Long> selectRequiredIdsByReport(@Param("reportId") Long reportId);
+
 }

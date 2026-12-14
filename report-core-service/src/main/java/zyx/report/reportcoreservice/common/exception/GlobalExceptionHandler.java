@@ -2,6 +2,7 @@ package zyx.report.reportcoreservice.common.exception;
 
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -90,6 +91,16 @@ public class GlobalExceptionHandler {
         return JsonData.buildCodeAndMsg(405000, "不支持的请求方法：" + e.getMethod());
     }
 
+
+    /**
+     * 请求体缺失或 JSON 格式非法（客户端问题，不能落到兜底报"系统繁忙"）
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public JsonData<Void> handleNotReadable(HttpMessageNotReadableException e) {
+        log.warn("请求体无法解析：{}", e.getMessage());
+        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(),
+            "请求体格式错误或为空");
+    }
 
     /**
      * 兜底：非预期异常，error + 全堆栈，但不返回给前端
