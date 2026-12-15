@@ -75,3 +75,10 @@ POST {{baseUrl}}/fill/32/submit
 Content-Type: application/json
 
 {"items":[{"indicatorId":3,"value":"1"}]}
+
+
+### 12 flow测试
+GET {{baseUrl}}/flow/demo
+
+
+

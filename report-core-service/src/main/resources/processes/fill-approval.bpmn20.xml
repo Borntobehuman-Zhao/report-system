@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://zyx.report/flowable">
+
+  <process id="fill-approval" name="国资填报审批流程" isExecutable="true">
+
+
+    <!--开始-->
+    <startEvent id="start" name="开始填报"/>
+
+    <userTask id="approve" name="部门审批"
+              flowable:assignee="approver"/>
+
+    <exclusiveGateway id="gw" name="审批是否通过" default="flowRefill"/>
+
+    <sequenceFlow id="flowStartToFill" sourceRef="start" targetRef="approve"/>
+
+    <sequenceFlow id="flowFillToGw" sourceRef="approve" targetRef="gw"/>
+
+    <sequenceFlow id="flowPass" sourceRef="gw" targetRef="endApproved">
+      <conditionExpression xsi:type="tFormalExpression">${pass == true}</conditionExpression>
+    </sequenceFlow>
+
+    <sequenceFlow id="flowRefill" sourceRef="gw" targetRef="endRefill"/>
+
+    <endEvent id="endApproved" name="审批通过"/>
+
+    <endEvent id="endRefill" name="已退回重新填报"/>
+
+
+  </process>
+
+</definitions>
