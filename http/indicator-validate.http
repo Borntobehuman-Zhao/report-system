@@ -1,0 +1,47 @@
+### 0 测试前准备（在 Navicat 执行一次；重跑前也要重置）
+# 说明：用空报表 8 / 45 做隔离，不动报表 1。
+#
+# delete from biz_indicator where report_id in (8, 45);
+# insert into biz_indicator (id,report_id,parent_id,indicator_code,indicator_name,node_type,sort_no) values
+# (8001,8,0,'L1','第1层',1,10),(8002,8,8001,'L2','第2层',1,20),(8003,8,8002,'L3','第3层',1,30),
+# (8004,8,8003,'L4','第4层',1,40),(8005,8,8004,'L5','第5层',1,50),(8006,8,8005,'L6','第6层',1,60),
+# (8007,8,8006,'L7','第7层',1,70),(8008,8,8007,'L8','第8层',1,80),(8009,8,8008,'L9','第9层',1,90),
+# (8010,8,8009,'L10','第10层',1,100);
+# insert into biz_indicator (id,report_id,parent_id,indicator_code,indicator_name,node_type,sort_no) values
+# (4501,45,0,'C1','环测根',1,10),(4502,45,4501,'C2','环测子',1,20),(4503,45,4502,'C3','环测孙',1,30),
+# (4599,45,0,'S1','自挂测试',1,40);
+
+### 1 正常改名（对照组，期望 code=0）
+PUT {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"id":4503,"reportId":45,"parentId":4502,"indicatorCode":"C3","indicatorName":"环测孙-改","nodeType":1,"sortNo":30}
+
+### 2 成环：把根挂到自己的孙子下（期望 code=400000）
+PUT {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"id":4501,"reportId":45,"parentId":4503,"indicatorCode":"C1","indicatorName":"环测根","nodeType":1,"sortNo":10}
+
+### 3 自挂：parentId = 自己（期望 code=400000）
+# 当前实现会漏判，返回 code=0 —— 这条跑了之后 4599 的 parent_id 会变成 4599
+PUT {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"id":4599,"reportId":45,"parentId":4599,"indicatorCode":"S1","indicatorName":"自挂测试","nodeType":1,"sortNo":40}
+
+### 4 深度越界：在第 10 层下建子（会成第 11 层，期望 code=400000）
+POST {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"reportId":8,"parentId":8010,"indicatorCode":"NEW11","indicatorName":"第11层","nodeType":1,"sortNo":110}
+
+### 5 深度边界：在第 9 层下建子（会成第 10 层，按 MAX_DEPTH=8 应被拒）
+# 当前实现会返回 code=0 —— 这是边界算错（实际允许到第 10 层）
+POST {{baseUrl}}/indicator
+Content-Type: application/json
+
+{"reportId":8,"parentId":8007,"indicatorCode":"NEW10","indicatorName":"第10层新","nodeType":1,"sortNo":100}
+
+### 6 清理测试残留（测完执行）
+ delete from biz_indicator where report_id in (8,45);

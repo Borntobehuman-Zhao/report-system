@@ -25,7 +25,10 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class IndicatorService {
+
     private final BizIndicatorMapper indicatorMapper;
+
+    private static final int MAX_DEPTH = 8;
 
     public List<BizIndicator> selectByReport(Long reportId) {
         return indicatorMapper.selectList(
@@ -62,6 +65,7 @@ public class IndicatorService {
     @Transactional(rollbackFor = Exception.class)
     public Long create(IndicatorSaveDTO dto) {
         validateParent(dto.getReportId(), dto.getParentId());
+        validateDepth(dto.getParentId());
         BizIndicator entity = toEntity(dto);
         entity.setStatus(1);
         try {
@@ -80,6 +84,8 @@ public class IndicatorService {
             throw new BizException(BizCodeEnum.INDICATOR_NOT_FOUND, "id=" + dto.getId());
         }
         validateParent(dto.getReportId(), dto.getParentId());
+        validateDepth(dto.getParentId());
+        validateAcyclic(dto.getId(), dto.getParentId());
         BizIndicator entity = toEntity(dto);
         try {
             indicatorMapper.updateById(entity);
@@ -126,6 +132,39 @@ public class IndicatorService {
         }
         if (parent.getNodeType() != 1) {
             throw new BizException(BizCodeEnum.PARAM_ERROR, "只能挂在分组节点下");
+        }
+    }
+
+
+    private void validateDepth(Long parentId) {
+        int depth = 0;
+        Long cursor = parentId;
+        while (cursor != null && !cursor.equals(0L)) {
+            depth++;
+            BizIndicator b1 = indicatorMapper.selectById(cursor);
+            if (b1 == null) {
+                throw new BizException(BizCodeEnum.PARAM_ERROR, "指标层级数据异常，parentId=" + cursor);
+            }
+            cursor = b1.getParentId();
+        }
+        if (depth >= MAX_DEPTH) {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "指标嵌套上限8层了");
+        }
+    }
+
+    private void validateAcyclic(Long id, Long newParentId) {
+
+        while (!newParentId.equals(0L)) {
+
+            if (id.equals(newParentId)) {
+                throw new BizException(BizCodeEnum.PARAM_ERROR, "A-B-A循环树了");
+            }
+            BizIndicator bizIndicator = indicatorMapper.selectById(newParentId);
+            if (bizIndicator == null) {
+                throw new BizException(BizCodeEnum.PARAM_ERROR, "指标层级数据异常, newParentId=" + newParentId);
+            }
+            newParentId = bizIndicator.getParentId();
+
         }
     }
 
