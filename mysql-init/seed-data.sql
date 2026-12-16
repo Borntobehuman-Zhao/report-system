@@ -21,7 +21,7 @@ INSERT IGNORE INTO biz_report (id, report_code, report_name, template_version, p
 
 -- 2. biz_indicator 指标字典（每张报表：2 个分组 + 若干叶子）
 INSERT IGNORE INTO biz_indicator
-  (id, report_id, parent_id, indicator_code, indicator_name, node_type, data_type, unit, `precision`, sort_no, is_required, is_sensitive, status) VALUES
+  (id, report_id, parent_id, indicator_code, indicator_name, node_type, data_type, unit, decimal_places, sort_no, is_required, is_sensitive, status) VALUES
   -- 报表1 资产负债表：分组 资产类(1) / 负债类(2)
   (1, 1, 0, '01', '资产类', 1, 1, '万元', 2, 10, 0, 0, 1),
   (2, 1, 0, '02', '负债类', 1, 1, '万元', 2, 20, 0, 0, 1),

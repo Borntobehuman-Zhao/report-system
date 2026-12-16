@@ -1,7 +1,6 @@
 package zyx.report.reportcoreservice.indicator.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
@@ -23,8 +22,7 @@ public class BizIndicator {
     private Integer nodeType;
     private Integer dataType;
     private String unit;
-    @TableField("`precision`")
-    private Integer precision;
+    private Integer decimalPlaces;
     private Integer sortNo;
     private Integer isRequired;
     private Integer isSensitive;

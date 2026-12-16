@@ -13,7 +13,7 @@ public class IndicatorNode {
     private Integer nodeType;
     private Integer dataType;
     private String unit;
-    private Integer precision;
+    private Integer decimalPlaces;
     private Integer sortNo;
     private Integer isRequired;
     private Integer isSensitive;

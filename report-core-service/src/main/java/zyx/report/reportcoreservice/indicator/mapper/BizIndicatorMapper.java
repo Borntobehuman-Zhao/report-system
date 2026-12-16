@@ -13,7 +13,7 @@ public interface BizIndicatorMapper extends BaseMapper<BizIndicator> {
 
     @Select("""
             select id, report_id, parent_id, indicator_code, indicator_name,
-                   node_type, data_type, unit, `precision`, sort_no,
+                   node_type, data_type, unit, decimal_places, sort_no,
                    is_required, is_sensitive, status, create_time, update_time
             from biz_indicator
             where report_id = #{reportId} and status = 1

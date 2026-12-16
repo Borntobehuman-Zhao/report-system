@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS biz_indicator
     node_type      TINYINT         NOT NULL DEFAULT 2 COMMENT '节点类型：1分组(不可填) 2指标(可填)',
     data_type      TINYINT         NOT NULL DEFAULT 1 COMMENT '数据类型：1数值 2文本 3日期',
     unit           VARCHAR(16)              DEFAULT NULL COMMENT '单位：万元/人/%',
-    `precision`    TINYINT         NOT NULL DEFAULT 2 COMMENT '小数位，转XML时格式化用',
+    decimal_places TINYINT         NOT NULL DEFAULT 2 COMMENT '小数位，转XML时格式化用',
     sort_no        INT             NOT NULL DEFAULT 0 COMMENT '同级顺序，按10/20/30留空',
     is_required    TINYINT         NOT NULL DEFAULT 0 COMMENT '是否必填：1是 0否',
     is_sensitive   TINYINT         NOT NULL DEFAULT 0 COMMENT '是否敏感指标（脱敏预留）：1是 0否',
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS biz_fill_data
 -- ------------------------------------------------------------
 -- 6. biz_fill_item 填报明细
 -- value 统一存字符串，按 indicator.data_type 解释：
---   数值指标也能存 "1000.00"，转 XML 时按 precision 格式化
+--   数值指标也能存 "1000.00"，转 XML 时按 decimal_places 格式化
 --   比 DECIMAL 灵活（同一列要容纳数值/文本/日期三类指标）
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS biz_fill_item
