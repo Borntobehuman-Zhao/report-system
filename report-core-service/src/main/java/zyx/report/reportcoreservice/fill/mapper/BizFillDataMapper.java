@@ -15,4 +15,13 @@ public interface BizFillDataMapper extends BaseMapper<BizFillData> {
          where id = #{id} and biz_status = #{from}
         """)
     int casStatus(@Param("id") Long id, @Param("from") int from, @Param("to") int to);
+
+
+    @Update("""
+        update biz_fill_data
+           set process_instance_id = #{pi}, update_time = now()
+         where id = #{id} and biz_status = 1
+        """)
+    int bindProcessInstance(@Param("id") Long id, @Param("pi") String pi);
+
 }

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import zyx.report.reportcoreservice.common.result.JsonData;
+import zyx.report.reportcoreservice.flow.FlowKeys;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +34,7 @@ public class FlowDemoController {
     @GetMapping
     public JsonData<Map<String, Object>> start() {
         ProcessInstance pi = runtimeService.startProcessInstanceByKey(
-            "fill-approval",
+            FlowKeys.FILL_APPROVAL,
             "demo-" + System.currentTimeMillis(),   // businessKey
             Map.of("fillDataId", 1L));
 
