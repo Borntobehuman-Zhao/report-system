@@ -23,6 +23,9 @@ public enum BizCodeEnum {
 
     FILL_DATA_NOT_FOUND(130001, "填报记录不存在"),
     STATUS_TRANSITION_DENIED(130002, "非法的状态迁移"),
+    APPROVAL_TASK_NOT_FOUND(130003, "待办任务不存在"),
+    PROCESS_NOT_STARTED(130004, "流程尚未启动"),
+    PROCESS_BUSINESS_KEY_INVALID(130005, "流程业务主键无效"),
 
     REPORT_RECORD_NOT_FOUND(140001, "上报批次不存在"),
 

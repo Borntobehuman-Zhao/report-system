@@ -1,0 +1,33 @@
+### 0 用法说明
+# 演示数据：fill_data 2 = 报表2 利润表，初始 biz_status=0（待填报）
+# 前置：先跑第 1 条提交，状态变 1 并启动审批流程，后面才有待办可审
+# 重置为待填报（重跑前执行）：
+#   delete from biz_fill_item where fill_data_id = 2;
+#   update biz_fill_data set biz_status = 0, submit_time = null, process_instance_id = null where id = 2;
+
+### 1 提交报表2（3 个必填指标 11/13/14）→ 期望 code=0，biz_status 变 1 并生成待办
+POST {{baseUrl}}/fill/2/submit
+Content-Type: application/json
+
+{"items":[{"indicatorId":11,"value":"5000.00"},{"indicatorId":13,"value":"3200.00"},{"indicatorId":14,"value":"450.00"}]}
+
+### 2 待办列表（期望 1 条：fillDataId=2，reportName=利润表，taskName=部门审批）
+GET {{baseUrl}}/fill/todo?assignee=approver
+
+### 3 审批通过（期望 code=0；之后 biz_status=3，submit_time 保持提交时间不变）
+POST {{baseUrl}}/fill/2/approve?pass=true
+
+### 4 重复审批（期望 code=130002 非法的状态迁移）
+POST {{baseUrl}}/fill/2/approve?pass=true
+
+### 5 审批不存在的记录（期望 code=130001）
+POST {{baseUrl}}/fill/999/approve?pass=true
+
+### 6 审批状态不对的记录（id=1 已上报，期望 code=130002）
+POST {{baseUrl}}/fill/1/approve?pass=true
+
+### 7 审批后待办应为空（期望 data=[]）
+GET {{baseUrl}}/fill/todo?assignee=approver
+
+### 8 退回路径（需先按第 0 条重置，再提交一次，然后跑这条）→ 期望 biz_status=2
+POST {{baseUrl}}/fill/2/approve?pass=false

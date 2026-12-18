@@ -127,3 +127,6 @@ docs/diagrams/
 Thumbs.db
 desktop.ini
 docs/*.xlsx
+
+# 前端（本地联调用，不入库）
+report-web/

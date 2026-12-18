@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import zyx.report.reportcoreservice.common.result.JsonData;
 import zyx.report.reportcoreservice.fill.dto.FillItemDTO;
 import zyx.report.reportcoreservice.fill.dto.FillSubmitDTO;
+import zyx.report.reportcoreservice.fill.dto.TodoVO;
 import zyx.report.reportcoreservice.fill.entity.BizFillItem;
 import zyx.report.reportcoreservice.fill.service.FillService;
 
@@ -77,6 +78,18 @@ public class FillController {
         r.put("errors", errors);
         return JsonData.buildSuccess(r);
     }
+
+    @GetMapping("/todo")
+    public JsonData<List<TodoVO>> todo(@RequestParam String assignee) {
+        return JsonData.buildSuccess(fillService.listTodo(assignee));
+    }
+
+    @PostMapping("/{id}/approve")
+    public JsonData<Void> approve(@PathVariable Long id, @RequestParam boolean pass) {
+        fillService.approve(id, pass);
+        return JsonData.buildSuccess();
+    }
+
 
     private List<BizFillItem> toEntities(List<FillItemDTO> items) {
         return items.stream()
