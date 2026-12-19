@@ -336,5 +336,9 @@ git add -A && git commit -m "<做了什么>"
 | 12-14 | W3 压缩为 6 天，W3 起以本文件为准 | W2 晚 1 天；原 D1 为纯读文档 | — |
 | 12-15 | 按 8–10h/周重排，W5/W6 降级 | 实测可用时间只有原计划 60%，不砍必崩 | 按"必做/可砍"执行 |
 | 12-15 | 保 W3/W4/W7，压 W5/W6 | 前两者面试主战场，后者补关键词 | W5/W6 只保最小演示 |
-| 待执行 | Flowable 建表用方案 A，W6 切 B | 开发期省事 | W6 导出 DDL 归档 |
-| 已定 | 监听器 CAS=0 只打日志不抛异常 | 抛会连带回滚流程推进，卡死审批 | W4 加对账任务 |
+| 12-16 | Flowable 建表用方案 A（`database-schema-update=true` 自动建表） | 开发期省事；已自动建 `ACT_*` 39 张 + `FLW_*` 6 张 | W6 导出 DDL 切 B |
+| 12-18 | 监听器 CAS=0 只打日志不抛异常（`isFailOnException=false` + try/catch + `log.warn`） | 抛会连带回滚流程推进，卡死审批 | W4 加对账任务 |
+| 12-18 | 监听器的 `RuntimeService`、`FillService` 用 `@Lazy` 注入 | FillService → RuntimeService → Engine → Configurer → Listener 成环，启动失败 | 不用 `allow-circular-references` 遮掩 |
+| 12-18 | `businessKey = String.valueOf(fillDataId)`；流程变量只放标量 | 确定性、可反查；避免 `Couldn't serialize value` | — |
+
+**W3 执行状态**：D1–D5 已于 12-15 ～ 12-18 完成（D4/D5 提前一天），D6 验收中。业务链路：提交（CAS→起流程→回写实例 ID）→ 待办（查 ACT_RU_TASK + businessKey 回查）→ 审批（complete→TASK_COMPLETED→Listener→CAS 1→3/1→2）全部跑通，通过与退回两条路径均实测。
