@@ -103,6 +103,7 @@ docs/sql-review.md
 docs/sql-exercises.md
 docs/PITFALLS.md
 docs/diagrams/
+docs/W4-idempotency.md
 
 # ======================
 # 工具与项目私有目录（不入库）
