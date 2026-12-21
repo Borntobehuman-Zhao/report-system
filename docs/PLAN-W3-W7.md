@@ -276,7 +276,14 @@ int bindProcessInstance(@Param("id") Long id, @Param("pi") String pi);
 
 **投递练手公司改到 W7（12-27 之后）**：W4–W6 先把项目收尾（幂等/outbox/补偿），手里有能讲的内容再投，避免被问住打击信心。
 
-**每日开工 15 分钟八股**：插在每天开工前，只过高频题（Java 集合 → 并发 → MySQL → Spring → JVM → Redis），不单独抽整周；讲项目时顺带把八股讲掉。
+**每日开工 15 分钟八股（每天任务前置）**：5 分钟看考点 + 10 分钟合上讲；自己的笔记优先，缺的查《Java 8 Gu 3》。**每日详细考点见 `docs/interview-review-plan.md`**（本地学习笔记，不入库）。
+
+| 周 | 八股主题 | 每日内容 |
+|---|---|---|
+| W4 | Java 并发（缺口） | 12-21 线程池 · 12-22 synchronized · 12-23 volatile/JMM · 12-24 CAS/ABA · 12-25 AQS/ReentrantLock · 12-26 ThreadLocal/CHM · 12-27 自测 |
+| W5 | MySQL + 网络 | 12-28 事务/MVCC · 12-29 索引 · 12-30 慢SQL/explain · 12-31 分库分表/主从 · 01-01 TCP · 01-02 HTTP/HTTPS · 01-03 自测 |
+| W6 | JVM + Spring + 分布式 | 01-04 JVM内存 · 01-05 GC · 01-06 类加载 · 01-07 Bean生命周期/循环依赖 · 01-08 Spring事务 · 01-09 分布式锁/事务 · 01-10 限流/注册中心 |
+| W7 | Redis + MQ + 项目场景 | 01-11 Redis基础 · 01-12 缓存穿透/击穿/雪崩 · 01-13 一致性 · 01-14 MQ可靠性 · 01-15 幂等/去重 · 01-16 项目场景 · 01-17 模拟面试 |
 
 **W4D3 的 outbox 只落库不发消息**，W5D2 才真发 —— 顺序不能颠倒。
 
