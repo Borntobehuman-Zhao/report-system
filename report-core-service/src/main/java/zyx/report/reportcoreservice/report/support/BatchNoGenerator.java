@@ -17,10 +17,7 @@ public final class BatchNoGenerator {
     }
 
     public static String generate(Long fillDataId) {
-        if (fillDataId == null || fillDataId <= 0L) {
-            throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误，上报id有问题  fillDataId= " + fillDataId);
-        }
-        var zone = ZoneId.of(SHANGHAI_ZONE);
+        ZoneId zone = ZoneId.of(SHANGHAI_ZONE);
         LocalDate now = LocalDate.now(zone);
         return generate(fillDataId, now);
     }

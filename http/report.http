@@ -1,0 +1,23 @@
+### 0 用法说明
+# 前置：fill_data 2 需处于待上报(3)。重置 SQL（重跑前执行）：
+#   update biz_fill_data set biz_status = 3 where id = 2;
+#   delete from biz_report_record where fill_data_id = 2;
+#   delete from sys_outbox where biz_key like 'RPT_2_%';
+# 链路：POST /report/{fillDataId}/submit-report
+#       → 幂等读 → insert biz_report_record → CAS 3→4 → insert sys_outbox（同一事务）
+# 校验 SQL：
+#   select id, biz_status from biz_fill_data where id = 2;
+#   select id, batch_no, fill_data_id, report_status, retry_count from biz_report_record order by id desc;
+#   select id, biz_key, topic, payload, status from sys_outbox order by id desc;
+
+### 1 首次上报（期望 code=0，data=RPT_2_20261223；biz_status 变 4；record 1 条、outbox 1 条）
+POST {{baseUrl}}/report/2/submit-report
+
+### 2 立即重复上报（幂等读命中处理中，期望 code=140002 正在上报，请稍后查询；record/outbox 不增加）
+POST {{baseUrl}}/report/2/submit-report
+
+### 3 状态不对（id=1 已上报 5；期望 code=130002；且不留下 record/outbox —— 事务回滚验证）
+POST {{baseUrl}}/report/1/submit-report
+
+### 4 不存在的填报数据（id=999；期望 code=130001（先查 fill_data）或 130002（直接靠 CAS））
+POST {{baseUrl}}/report/999/submit-report

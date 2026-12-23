@@ -28,6 +28,8 @@ public enum BizCodeEnum {
     PROCESS_BUSINESS_KEY_INVALID(130005, "流程业务主键无效"),
 
     REPORT_RECORD_NOT_FOUND(140001, "上报批次不存在"),
+    REPORT_SUBMIT_PROCESSING(140002, "正在上报，请稍后查询"),
+    REPORT_SUBMIT_FAILED(140003, "上次上报失败，请重新发起"),
 
     INTERNAL_SERVER_ERROR(500000, "系统繁忙，请稍后重试");
 
