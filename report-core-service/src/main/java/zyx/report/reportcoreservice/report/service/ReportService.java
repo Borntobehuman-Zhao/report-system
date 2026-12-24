@@ -72,7 +72,6 @@ public class ReportService {
         } else if (reportStatus == 2L) {
             throw new BizException(BizCodeEnum.REPORT_SUBMIT_FAILED, "上次上报失败，请重新上报 BizReportRecord= " + existing);
         } else if (reportStatus == 1L) {
-            log.info("认领成功 batchNo={} status={}", existing.getBatchNo(), existing.getReportStatus());
             return existing.getBatchNo();
         } else {
             throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误 BizReportRecord= " + existing);
