@@ -19,4 +19,9 @@ public class ReportController {
     public JsonData<String> submitReport(@PathVariable Long fillDataId) {
         return JsonData.buildSuccess(reportService.submitReport(fillDataId));
     }
+
+    @PostMapping("/{batchNo}/retry")
+    public JsonData<String> retryReport(@PathVariable String batchNo) {
+        return JsonData.buildSuccess(reportService.retryReport(batchNo));
+    }
 }

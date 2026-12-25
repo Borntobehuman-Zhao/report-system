@@ -21,3 +21,25 @@ POST {{baseUrl}}/report/1/submit-report
 
 ### 4 不存在的填报数据（id=999；期望 code=130001（先查 fill_data）或 130002（直接靠 CAS））
 POST {{baseUrl}}/report/999/submit-report
+
+### 5 补偿任务验证（D5）：把批次改成"处理中且超 5 分钟"，等 1 分钟看是否重新投 outbox（biz_key 不变）
+# 前置 SQL：
+#   update biz_fill_data set biz_status = 4 where id = 2;
+#   update biz_report_record set report_status = 0, update_time = now() - interval 10 minute where batch_no = 'RPT_2_20261223';
+# 期望：60s 内出现日志「补偿接管 batchNo=RPT_2_20261223」，sys_outbox 新增一条同 biz_key 的待发送记录（随后 5s 被中继标成 status=1）
+# 校验 SQL：
+#   select id, batch_no, report_status, update_time from biz_report_record where batch_no = 'RPT_2_20261223';
+#   select id, biz_key, status, retry_count from sys_outbox where biz_key = 'RPT_2_20261223' order by id desc;
+
+### 6 手动重试（D5）：把批次置失败、填报数据置上报失败(6)，再调重试接口
+# 前置 SQL：
+#   update biz_fill_data set biz_status = 6 where id = 2;
+#   update biz_report_record set report_status = 2 where batch_no = 'RPT_2_20261223';
+# 期望 code=0，data=RPT_2_20261223；biz_status 回到 4；report_status 回 0；sys_outbox 新增一条同 biz_key 待发送
+POST {{baseUrl}}/report/RPT_2_20261223/retry
+
+### 7 重复重试（此刻 record 处理中，期望 code=140002 正在上报，请稍后查询）
+POST {{baseUrl}}/report/RPT_2_20261223/retry
+
+### 8 不存在的批次（期望 code=140001 上报批次不存在）
+POST {{baseUrl}}/report/RPT_999_20261224/retry

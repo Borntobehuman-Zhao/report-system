@@ -1,6 +1,7 @@
 package zyx.report.reportcoreservice.report.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +17,8 @@ import zyx.report.reportcoreservice.report.entity.BizReportRecord;
 import zyx.report.reportcoreservice.report.mapper.BizReportRecordMapper;
 import zyx.report.reportcoreservice.report.support.BatchNoGenerator;
 
-import java.util.List;
+import java.time.LocalDateTime;
+
 
 @Service
 @RequiredArgsConstructor
@@ -82,4 +84,67 @@ public class ReportService {
         return objectMapper.createObjectNode().put("batchNo", batchNo).put("fillDataId", fillDataId).toString();
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public String retryReport(String batchNo) {
+        if (batchNo == null || batchNo.isBlank()) {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误 batchNo为空");
+        }
+        BizReportRecord bizReportRecord = reportRecordMapper.selectOne(new LambdaQueryWrapper<BizReportRecord>().eq(BizReportRecord::getBatchNo, batchNo));
+
+        if (bizReportRecord == null) {
+            throw new BizException(BizCodeEnum.REPORT_RECORD_NOT_FOUND, "上报批次不存在 batchNo =" + batchNo);
+        }
+
+        Integer reportStatus = bizReportRecord.getReportStatus();
+        if (reportStatus == 0) {
+            throw new BizException(BizCodeEnum.REPORT_SUBMIT_PROCESSING, "正在上报 batchNo = " + batchNo);
+        } else if (reportStatus == 1) {
+            return batchNo;
+        } else if (reportStatus == 2) {
+            int rows = reportRecordMapper.update(null, new LambdaUpdateWrapper<BizReportRecord>()
+                .set(BizReportRecord::getReportStatus, 0)
+                .setSql("retry_count = retry_count + 1")
+                .eq(BizReportRecord::getBatchNo, batchNo)
+                .eq(BizReportRecord::getReportStatus, 2));
+            if (rows == 0) {
+                throw new BizException(BizCodeEnum.REPORT_SUBMIT_PROCESSING, "当前数据已经在修改,请稍后查询 batchNo = " + batchNo);
+            }
+        } else {
+            throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误 batchNo = " + batchNo);
+        }
+
+        Long fillDataId = bizReportRecord.getFillDataId();
+        int rows = fillDataMapper.casStatus(fillDataId, BizStatus.REPORT_FAILED.getCode(), BizStatus.WAIT_REPORT.getCode());
+        if (rows == 0) {
+            throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "不符合流程转变  FillDataId=" + fillDataId);
+        }
+
+        rows = fillDataMapper.casStatus(fillDataId, BizStatus.WAIT_REPORT.getCode(), BizStatus.REPORTING.getCode());
+        if (rows == 0) {
+            throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "不符合流程转变  FillDataId=" + fillDataId);
+        }
+
+        SysOutbox outbox = new SysOutbox();
+        outbox.setBizKey(batchNo);
+        outbox.setTopic(TOPIC_REPORT_GENERATE);
+        outbox.setPayload(buildPayload(batchNo, fillDataId));
+        outboxMapper.insert(outbox);
+        return batchNo;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean redeliverStale(BizReportRecord record, LocalDateTime threshold) {
+        int rows = reportRecordMapper.refreshStale(record.getBatchNo(), threshold);
+        if (rows == 0) {
+            log.info("接管未命中,跳过batchNo = {}", record.getBatchNo());
+            return false;
+        }
+        SysOutbox outbox = new SysOutbox();
+        outbox.setBizKey(record.getBatchNo());
+        outbox.setTopic(TOPIC_REPORT_GENERATE);
+        outbox.setPayload(buildPayload(record.getBatchNo(), record.getFillDataId()));
+        outboxMapper.insert(outbox);
+        log.info("补偿接管，batchNo = {},fillDataId = {}", record.getBatchNo(), record.getFillDataId());
+        return true;
+    }
 }
