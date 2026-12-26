@@ -43,3 +43,42 @@ POST {{baseUrl}}/report/RPT_2_20261223/retry
 
 ### 8 不存在的批次（期望 code=140001 上报批次不存在）
 POST {{baseUrl}}/report/RPT_999_20261224/retry
+
+### 9 幂等验证（D6）：顺序连点 5 次上报
+# 前置 SQL（清掉今天这批，fill_data 2 回待上报）：
+#   update biz_fill_data set biz_status = 3 where id = 2;
+#   delete from biz_report_record where batch_no = 'RPT_2_20261226';
+#   delete from sys_outbox where biz_key = 'RPT_2_20261226';
+# 期望：第 1 条 code=0 data=RPT_2_20261226；第 2–5 条 code=140002；日志 4 条「幂等命中 batchNo=RPT_2_20261226 status=0」
+# 校验 SQL：
+#   select count(*) from biz_report_record where batch_no = 'RPT_2_20261226';   -- 1
+#   select count(*) from sys_outbox where biz_key = 'RPT_2_20261226';           -- 1
+#   select biz_status from biz_fill_data where id = 2;                          -- 4
+POST {{baseUrl}}/report/2/submit-report
+
+### 9-2 第 2 次（期望 140002）
+POST {{baseUrl}}/report/2/submit-report
+
+### 9-3 第 3 次（期望 140002）
+POST {{baseUrl}}/report/2/submit-report
+
+### 9-4 第 4 次（期望 140002）
+POST {{baseUrl}}/report/2/submit-report
+
+### 9-5 第 5 次（期望 140002）
+POST {{baseUrl}}/report/2/submit-report
+
+### 10 并发验证（D6）：5 个线程同时上报同一个 fillDataId
+# 前置同上（重置）：fill_data 2 = 3，删掉 RPT_2_20261226 的 record/outbox
+# 期望：success=1，errors={"140002":4}；不能出现 500000 / DuplicateKeyException
+POST {{baseUrl}}/report/2/submit-report-concurrent?n=5
+
+### 11 人为失败看退避（D6）：临时在 OutboxRelayJob.send 开头加 throw new RuntimeException("模拟发送失败")，重启后跑
+# 前置 SQL：
+#   insert into sys_outbox(biz_key, topic, payload, status, retry_count, next_retry_time)
+#   values('RPT_FAIL_TEST','report-file-generate','{"batchNo":"RPT_FAIL_TEST"}',0,0,now());
+# 期望：retry_count 0→1、next_retry_time 推后 5s；再失败 → 2、推后 10s；然后 20s、40s…（封顶 320s）
+# 校验 SQL：
+#   select id,biz_key,status,retry_count,next_retry_time,update_time from sys_outbox where biz_key='RPT_FAIL_TEST';
+# 测完清理：delete from sys_outbox where biz_key='RPT_FAIL_TEST'; 并还原 send 的 throw
+

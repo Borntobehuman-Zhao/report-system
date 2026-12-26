@@ -5,8 +5,10 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.reportcoreservice.common.enums.BizStatus;
 import zyx.report.reportcoreservice.common.exception.BizException;
@@ -29,14 +31,27 @@ public class ReportService {
     private final SysOutboxMapper outboxMapper;
     private final BizFillDataMapper fillDataMapper;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
     private static final String TOPIC_REPORT_GENERATE = "report-file-generate";
 
-    @Transactional(rollbackFor = Exception.class)
+
     public String submitReport(Long fillDataId) {
         if (fillDataId == null || fillDataId <= 0) {
             throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误，上报id有问题  fillDataId= " + fillDataId);
         }
         String batchNo = BatchNoGenerator.generate(fillDataId);
+        try {
+            return transactionTemplate.execute(status -> doSubmitReport(batchNo, fillDataId));
+        } catch (DuplicateKeyException e) {
+            log.info("唯一键冲突，转幂等回查 batchNo={}", batchNo);
+            BizReportRecord existing = reportRecordMapper.selectOne(
+                new LambdaQueryWrapper<BizReportRecord>().eq(BizReportRecord::getBatchNo, batchNo));
+            if (existing == null) throw e;
+            return handleExisting(existing);
+        }
+    }
+
+    private String doSubmitReport(String batchNo, Long fillDataId) {
         BizReportRecord reportRecord = reportRecordMapper.selectOne(new LambdaQueryWrapper<BizReportRecord>().eq(BizReportRecord::getBatchNo, batchNo));
         if (reportRecord != null) {
             return handleExisting(reportRecord);
@@ -65,6 +80,7 @@ public class ReportService {
 
         return batchNo;
     }
+
 
     private String handleExisting(BizReportRecord existing) {
         log.info("幂等命中 batchNo={} status={}", existing.getBatchNo(), existing.getReportStatus());
