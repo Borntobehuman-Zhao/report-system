@@ -112,6 +112,9 @@ docker ps            # 期望看到 nacos-mysql(healthy) 和 nacos
 |---|---|
 | Nacos 控制台 | http://localhost:8080 （nacos / nacos） |
 | MySQL | 127.0.0.1:3307 （Navicat 连接用） |
+| Redis | 127.0.0.1:6380 |
+| RocketMQ NameServer | 127.0.0.1:9876（Broker 10911/10909，`brokerIP1` 见 `docker/rocketmq/broker.conf`） |
+| MinIO（暂未拉起） | API 9000 / Console 9001（镜像源缺 manifest，见已知的坑 8） |
 
 ### 3. 启动应用
 
@@ -195,6 +198,7 @@ report-system/
 5. **Nacos 3.0.3 停机时刷 NPE**：`NotifyCenter.INSTANCE is null`，属于 nacos-client 与 SCA 优雅停机的 shutdown 顺序冲突，只在关闭瞬间出现、不影响运行。已在 `log4j2.xml` 中把 `NotifyCenter` 与 `NacosGracefulShutdownDelegate` 两个 logger 设为 `OFF` 降噪。
 6. **配置不生效有三种形态**，排查时依次排除：① 没有对应依赖 → 自动配置不激活，配置无人读；② 有依赖但无调用 → 连接池懒初始化，无日志；③ 有调用但被更高优先级的来源覆盖（如 ConnectionDetails）。三种都不报错。
 7. **应用端口是 91xx**，9000/9001 留给 MinIO，不要改回去。
+8. **RocketMQ 的 `brokerIP1` 必须是宿主机局域网 IP**（当前 `192.168.0.103`，在 `docker/rocketmq/broker.conf` 里）。Broker 启动时会把 `brokerIP1:listenPort` 注册到 NameServer，宿主机上的客户端按这个地址连；不配或配成容器名/127.0.0.1，客户端就会连不上（日志显示发送成功但消费不到/连接超时）。本机 IP 变了要同步改这个文件并重启 `rmqbroker`。
 
 ---
 

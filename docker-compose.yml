@@ -53,5 +53,63 @@ services:
       - "9848:9848"
     restart: unless-stopped
 
+  # Redis：宿主机 6380 -> 容器 6379（避开本机可能已有的 6379）；W6 缓存/锁用，W5 先起环境
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6380:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  # RocketMQ NameServer
+  rmqnamesrv:
+    image: apache/rocketmq:5.3.2
+    container_name: rmqnamesrv
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
+    command: sh mqnamesrv
+    restart: unless-stopped
+
+  # RocketMQ Broker：brokerIP1 配在挂载的 broker.conf 里（宿主机局域网 IP）
+  rmqbroker:
+    image: apache/rocketmq:5.3.2
+    container_name: rmqbroker
+    depends_on:
+      - rmqnamesrv
+    ports:
+      - "10911:10911"
+      - "10909:10909"
+    environment:
+      JAVA_OPT_EXT: "-Xms512m -Xmx512m -Xmn256m"
+    volumes:
+      - ./docker/rocketmq/broker.conf:/home/rocketmq/broker.conf:ro
+    command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/broker.conf
+    restart: unless-stopped
+
+  # MinIO 对象存储：API 9000 / Console 9001（应用侧已让出这两个端口）
+  # bucket report-files 由应用侧 MinIO SDK 启动时确保存在（W5D3），或手动在 Console 创建
+  # TODO 2026-12-28：本机镜像源（docker.1ms.run 等）缺 minio/minio 的 manifest，暂时拉不下来，
+  #       先注释；镜像源恢复后取消注释执行 docker compose up -d minio（或换本机 minio 二进制）
+  # minio:
+  #   image: minio/minio:latest
+  #   container_name: minio
+  #   command: server /data --console-address ":9001"
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+  #   ports:
+  #     - "9000:9000"
+  #     - "9001:9001"
+  #   volumes:
+  #     - minio-data:/data
+  #   restart: unless-stopped
+
 volumes:
   nacos-mysql-data:
+  redis-data:
+  minio-data:
