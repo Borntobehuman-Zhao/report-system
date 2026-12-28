@@ -92,22 +92,21 @@ services:
     restart: unless-stopped
 
   # MinIO 对象存储：API 9000 / Console 9001（应用侧已让出这两个端口）
-  # bucket report-files 由应用侧 MinIO SDK 启动时确保存在（W5D3），或手动在 Console 创建
-  # TODO 2026-12-28：本机镜像源（docker.1ms.run 等）缺 minio/minio 的 manifest，暂时拉不下来，
-  #       先注释；镜像源恢复后取消注释执行 docker compose up -d minio（或换本机 minio 二进制）
-  # minio:
-  #   image: minio/minio:latest
-  #   container_name: minio
-  #   command: server /data --console-address ":9001"
-  #   environment:
-  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-  #   ports:
-  #     - "9000:9000"
-  #     - "9001:9001"
-  #   volumes:
-  #     - minio-data:/data
-  #   restart: unless-stopped
+  # 官方 minio/minio 镜像已从 Docker Hub 下架（2025 年起 pull 401/not found），
+  # 改用 Bitnami 归档镜像 bitnamilegacy/minio；bucket report-files 由 MINIO_DEFAULT_BUCKETS 启动时自动创建
+  minio:
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r0
+    container_name: minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_DEFAULT_BUCKETS: report-files
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
 
 volumes:
   nacos-mysql-data:

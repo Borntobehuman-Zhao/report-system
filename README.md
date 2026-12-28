@@ -114,7 +114,7 @@ docker ps            # 期望看到 nacos-mysql(healthy) 和 nacos
 | MySQL | 127.0.0.1:3307 （Navicat 连接用） |
 | Redis | 127.0.0.1:6380 |
 | RocketMQ NameServer | 127.0.0.1:9876（Broker 10911/10909，`brokerIP1` 见 `docker/rocketmq/broker.conf`） |
-| MinIO（暂未拉起） | API 9000 / Console 9001（镜像源缺 manifest，见已知的坑 8） |
+| MinIO | API 127.0.0.1:9000（bucket `report-files` 自动创建；2025 版已无内置 Console，见坑 9） |
 
 ### 3. 启动应用
 
@@ -199,6 +199,7 @@ report-system/
 6. **配置不生效有三种形态**，排查时依次排除：① 没有对应依赖 → 自动配置不激活，配置无人读；② 有依赖但无调用 → 连接池懒初始化，无日志；③ 有调用但被更高优先级的来源覆盖（如 ConnectionDetails）。三种都不报错。
 7. **应用端口是 91xx**，9000/9001 留给 MinIO，不要改回去。
 8. **RocketMQ 的 `brokerIP1` 必须是宿主机局域网 IP**（当前 `192.168.0.103`，在 `docker/rocketmq/broker.conf` 里）。Broker 启动时会把 `brokerIP1:listenPort` 注册到 NameServer，宿主机上的客户端按这个地址连；不配或配成容器名/127.0.0.1，客户端就会连不上（日志显示发送成功但消费不到/连接超时）。本机 IP 变了要同步改这个文件并重启 `rmqbroker`。
+9. **官方 `minio/minio` 镜像已从 Docker Hub 下架**（拉取报 401 / not found，与代理无关）。改用 Bitnami 归档镜像 `bitnamilegacy/minio:2025.7.23-debian-12-r0`，`MINIO_DEFAULT_BUCKETS=report-files` 启动时自动建桶；注意这个版本**不再带内置 Web Console**（9001 不监听），验证用 SDK 或 `docker exec minio mc ls local`。
 
 ---
 
