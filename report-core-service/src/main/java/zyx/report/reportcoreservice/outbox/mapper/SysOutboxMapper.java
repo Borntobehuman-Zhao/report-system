@@ -23,4 +23,11 @@ public interface SysOutboxMapper extends BaseMapper<SysOutbox> {
                           where id = #{id} and status = 0
         """)
     int markFailed(@Param("id") Long id, @Param("nextRetryTime") LocalDateTime nextRetryTime);
+
+    @Update("""
+    update sys_outbox set status = 2
+                      where id = #{id} and status = 0
+    """)
+    int markDead(@Param("id") Long id);
+
 }

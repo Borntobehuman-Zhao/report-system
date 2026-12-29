@@ -73,6 +73,13 @@
             <artifactId>jakarta.validation-api</artifactId>
         </dependency>
 
+        <!-- RocketMQ 生产端：OutboxRelayJob 用 RocketMQTemplate 发消息（W5D2） -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-spring-boot-starter</artifactId>
+            <version>2.3.4</version>
+        </dependency>
+
     </dependencies>
 
     <build>
