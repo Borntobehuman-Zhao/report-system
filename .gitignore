@@ -94,6 +94,8 @@ docker-compose.override.yml
 docker-compose.override.yaml
 compose.override.yml
 compose.override.yaml
+# RocketMQ broker 配置按机器走，只提交模板 broker.conf.example
+docker/rocketmq/broker.conf
 
 # ======================
 # 本地学习笔记（不入库，只留在本机）

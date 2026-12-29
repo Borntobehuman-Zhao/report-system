@@ -7,12 +7,10 @@ spring:
   application:
     name: report-file-service
 
-  # 开发环境：自动拉起 docker compose（只启动、不停机）
-  # 同时兼容 IDEA 从项目根目录启动、Maven 从模块目录启动两种工作目录
+  # 关闭 Boot 对 docker compose 的自动接管（原因见 README 坑 4）
+  # 启动前手动在项目根目录执行 docker compose up -d，路径不写死，换机器无需改
   docker:
     compose:
-      file: "D:/JavaProgram/report-system/docker-compose.yml"
-      #lifecycle-management: start-only
       enabled: false
 
   cloud:

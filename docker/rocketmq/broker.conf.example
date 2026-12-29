@@ -1,11 +1,12 @@
-# RocketMQ Broker 配置（本地开发用）
+# RocketMQ Broker 配置模板（本地开发用）
+# 用法：复制为同目录 broker.conf（已被 gitignore），把 brokerIP1 改成当前机器的局域网 IP
 # 关键：brokerIP1 必须是宿主机局域网 IP（不是容器名/127.0.0.1），
 #       否则 Broker 注册给 NameServer 的是容器内网地址，宿主机上的客户端连不上。
-#       本机以太网 IP 变了要同步改这里（ipconfig 查 IPv4）。
+#       IP 查法：ipconfig 看当前联网网卡的 IPv4（每台机器不同，不要提交 broker.conf）。
 brokerClusterName = DefaultCluster
 brokerName = broker-a
 brokerId = 0
-brokerIP1 = 192.168.0.105
+brokerIP1 = 192.168.x.x
 listenPort = 10911
 namesrvAddr = rmqnamesrv:9876
 
