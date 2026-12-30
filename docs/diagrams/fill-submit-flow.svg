@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 600" width="100%" role="img" font-family="'Microsoft YaHei','PingFang SC',system-ui,sans-serif">
+<title>填报提交的完整流程</title>
+<desc>请求依次经过反序列化、参数校验、Controller 转换、Service 事务内四步，最后由 JsonData 统一返回。</desc>
+<defs>
+<marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="680" height="600" fill="#FFFFFF"/>
+<text x="30" y="22" font-size="11" fill="#7A776D">正常链路</text>
+<text x="430" y="22" font-size="11" fill="#7A776D">异常出口</text>
+<rect x="30" y="34" width="330" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="44" y="56" font-size="12" fill="#0C447C">POST /fill/{id}/submit</text>
+<text x="44" y="76" font-size="11" fill="#185FA5">{"items":[{"indicatorId":3,"value":"..."}]}</text>
+<path d="M195 90 L195 100" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="30" y="104" width="330" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="44" y="134" font-size="12" fill="#2C2C2A">Jackson 反序列化 → FillSubmitDTO</text>
+<path d="M195 156 L195 166" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="30" y="170" width="330" height="52" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="44" y="192" font-size="12" fill="#633806">@Valid 校验</text>
+<text x="44" y="210" font-size="11" fill="#854F0B">items 非空 + 元素字段非空/长度</text>
+<path d="M195 222 L195 232" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="30" y="236" width="330" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="44" y="258" font-size="12" fill="#2C2C2A">Controller.toEntities</text>
+<text x="44" y="276" font-size="11" fill="#7A776D">DTO → BizFillItem（只搬字段）</text>
+<path d="M195 288 L195 298" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="30" y="302" width="330" height="176" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="44" y="326" font-size="12" font-weight="bold" fill="#085041">Service.submit | @Transactional 开始</text>
+<text x="44" y="356" font-size="11" fill="#0F6E56">① selectById 查记录 + 当前状态</text>
+<text x="44" y="384" font-size="11" fill="#0F6E56">② canTransit 白名单校验</text>
+<text x="44" y="412" font-size="11" fill="#0F6E56">③ deleteByFillDataId + insertBatch</text>
+<text x="44" y="440" font-size="11" fill="#0F6E56">④ casStatus(0 → 1)</text>
+<text x="44" y="466" font-size="11" fill="#0A6B54">提交成功 → 事务在此提交</text>
+<path d="M195 478 L195 492" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="30" y="496" width="330" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="44" y="518" font-size="12" fill="#0C447C">JsonData{code:0} → HTTP 200</text>
+<text x="44" y="536" font-size="11" fill="#185FA5">biz_fill_data.biz_status = 1，明细已写入</text>
+<rect x="430" y="170" width="220" height="52" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+<text x="444" y="192" font-size="12" fill="#791F1F">400000 参数不合法</text>
+<text x="444" y="210" font-size="11" fill="#A32D2D">校验失败，Service 未被调用</text>
+<rect x="430" y="320" width="220" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+<text x="444" y="342" font-size="12" fill="#791F1F">130001 / 130002</text>
+<text x="444" y="360" font-size="11" fill="#A32D2D">记录不存在 / 非法状态迁移</text>
+<rect x="430" y="420" width="220" height="56" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+<text x="444" y="442" font-size="12" fill="#791F1F">500000 系统繁忙</text>
+<text x="444" y="460" font-size="11" fill="#A32D2D">堆栈只进日志，不回给前端</text>
+<path d="M360 196 L424 196" fill="none" stroke="#A32D2D" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+<path d="M360 390 L424 366" fill="none" stroke="#A32D2D" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+<path d="M360 440 L424 448" fill="none" stroke="#A32D2D" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+<text x="30" y="574" font-size="11" fill="#5F5E5A">三条异常出口全部汇入 GlobalExceptionHandler，返回体形状与成功时完全一致（code/msg/data）。</text>
+<text x="30" y="592" font-size="11" fill="#5F5E5A">事务只在 Service 内生效：①②③④ 任一步抛异常，③ 的删除与插入一起回滚。</text>
+</svg>

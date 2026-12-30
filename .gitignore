@@ -98,20 +98,10 @@ compose.override.yaml
 docker/rocketmq/broker.conf
 
 # ======================
-# 本地学习笔记（不入库，只留在本机）
+# 工具与项目私有目录（不入库；只同步 memory 里的进度日志与项目约定）
 # ======================
-docs/er.md
-docs/sql-review.md
-docs/sql-exercises.md
-docs/PITFALLS.md
-docs/diagrams/
-docs/W4-idempotency.md
-docs/W4-summary.md
-
-# ======================
-# 工具与项目私有目录（不入库）
-# ======================
-.workbuddy/
+.workbuddy/*
+!.workbuddy/memory/
 
 # ======================
 # 备份与临时文件
@@ -134,4 +124,3 @@ docs/*.xlsx
 
 # 前端（本地联调用，不入库）
 report-web/
-docs/interview-review-plan.md

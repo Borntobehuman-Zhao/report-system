@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 610" width="100%" role="img" font-family="'Microsoft YaHei','PingFang SC',system-ui,sans-serif">
+<title>业务表与 Flowable 的读写关系</title>
+<desc>提交、待办、审批三个动作中，业务代码对 biz_fill_data 与 Flowable 运行表分别做了什么。</desc>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#A32D2D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="780" height="610" fill="#FFFFFF"/>
+
+<text x="24" y="28" font-size="15" font-weight="600" fill="#2C2C2A">业务表 ↔ Flowable：谁写谁读</text>
+<text x="24" y="48" font-size="11" fill="#7A776D">业务表管状态（biz_status），Flowable 管流转（待办/推进）；靠 process_instance_id 与 businessKey 挂钩</text>
+
+<!-- 列标题 -->
+<text x="24" y="78" font-size="11" fill="#185FA5">业务表（report_db）</text>
+<text x="300" y="78" font-size="11" fill="#5F5E5A">业务代码（core 服务）</text>
+<text x="560" y="78" font-size="11" fill="#3B6D11">Flowable 表（引擎维护）</text>
+
+<!-- ============ 行 1：提交 ============ -->
+<text x="24" y="102" font-size="11" font-weight="600" fill="#5F5E5A">① 提交  POST /fill/{id}/submit</text>
+
+<rect x="24" y="110" width="230" height="62" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.6"/>
+<text x="36" y="130" font-size="12" fill="#0C447C">biz_fill_data</text>
+<text x="36" y="148" font-size="10" fill="#185FA5">CAS biz_status 0→1（白名单 + CAS）</text>
+<text x="36" y="162" font-size="10" fill="#185FA5">回写 process_instance_id</text>
+
+<rect x="300" y="110" width="220" height="62" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.6"/>
+<text x="312" y="130" font-size="12" fill="#2C2C2A">FillService.submit</text>
+<text x="312" y="148" font-size="10" fill="#5F5E5A">校验 → CAS → 起流程 → 写明细</text>
+<text x="312" y="162" font-size="10" fill="#5F5E5A">@Transactional 同一事务</text>
+
+<rect x="560" y="110" width="200" height="62" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.6"/>
+<text x="572" y="128" font-size="11" fill="#27500A">startProcessInstanceByKey</text>
+<text x="572" y="143" font-size="10" fill="#3B6D11">businessKey = String.valueOf(id)</text>
+<text x="572" y="157" font-size="10" fill="#3B6D11">ACT_RU_TASK / ACT_RU_VARIABLE</text>
+<text x="572" y="168" font-size="10" fill="#3B6D11">ACT_HI_PROCINST.BUSINESS_KEY_</text>
+
+<path d="M300 141 L256 141" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M520 141 L558 141" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+
+<!-- ============ 行 2：待办 ============ -->
+<text x="24" y="206" font-size="11" font-weight="600" fill="#5F5E5A">② 待办  GET /fill/todo?assignee=approver</text>
+
+<rect x="24" y="214" width="230" height="62" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.6"/>
+<text x="36" y="234" font-size="12" fill="#0C447C">biz_fill_data + biz_report</text>
+<text x="36" y="252" font-size="10" fill="#185FA5">按 businessKey → fillDataId 查</text>
+<text x="36" y="266" font-size="10" fill="#185FA5">拼报表名 report_name</text>
+
+<rect x="300" y="214" width="220" height="62" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.6"/>
+<text x="312" y="234" font-size="12" fill="#2C2C2A">FillService.listTodo</text>
+<text x="312" y="252" font-size="10" fill="#5F5E5A">查待办 → 取 businessKey</text>
+<text x="312" y="266" font-size="10" fill="#5F5E5A">查两次再拼（不做 SQL join）</text>
+
+<rect x="560" y="214" width="200" height="62" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.6"/>
+<text x="572" y="232" font-size="11" fill="#27500A">ACT_RU_TASK</text>
+<text x="572" y="248" font-size="10" fill="#3B6D11">taskAssignee = approver</text>
+<text x="572" y="262" font-size="10" fill="#3B6D11">TASK_DEF_KEY_ = approve</text>
+
+<path d="M300 245 L256 245" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M520 245 L558 245" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+
+<!-- ============ 行 3：审批 ============ -->
+<text x="24" y="310" font-size="11" font-weight="600" fill="#5F5E5A">③ 审批  POST /fill/{id}/approve?pass=</text>
+
+<rect x="560" y="318" width="200" height="54" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.6"/>
+<text x="572" y="336" font-size="11" fill="#27500A">ACT_RU_TASK（complete）</text>
+<text x="572" y="352" font-size="10" fill="#3B6D11">删除待办 → 派发 TASK_COMPLETED</text>
+<text x="572" y="364" font-size="10" fill="#3B6D11">→ 网关 → endEvent → END_TIME_</text>
+
+<rect x="300" y="318" width="220" height="54" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.6"/>
+<text x="312" y="336" font-size="12" fill="#2C2C2A">FillService.approve</text>
+<text x="312" y="352" font-size="10" fill="#5F5E5A">校验状态=1 → 找待办 → complete</text>
+<text x="312" y="364" font-size="10" fill="#5F5E5A">@Transactional 同一事务</text>
+
+<path d="M560 345 L522 345" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+
+<!-- 事件回调 -->
+<rect x="300" y="404" width="220" height="66" rx="8" fill="#FAECE7" stroke="#A32D2D" stroke-width="0.6"/>
+<text x="312" y="424" font-size="12" fill="#712B13">FillTaskCompletedListener</text>
+<text x="312" y="440" font-size="10" fill="#A32D2D">TASK_COMPLETED（同线程、同事务）</text>
+<text x="312" y="454" font-size="10" fill="#A32D2D">businessKey → fillDataId；取变量 pass</text>
+<text x="312" y="466" font-size="10" fill="#A32D2D">try/catch，异常只记日志不回滚</text>
+
+<path d="M660 372 C 660 410, 560 428, 522 432" fill="none" stroke="#A32D2D" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+<text x="566" y="410" font-size="10" fill="#A32D2D">事件回调</text>
+
+<rect x="24" y="404" width="230" height="66" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.6"/>
+<text x="36" y="424" font-size="12" fill="#0C447C">biz_fill_data</text>
+<text x="36" y="440" font-size="10" fill="#185FA5">CAS 1→3（通过） / 1→2（退回）</text>
+<text x="36" y="454" font-size="10" fill="#185FA5">casStatus 返回 0 → 只 log.warn</text>
+<text x="36" y="466" font-size="10" fill="#185FA5">submit_time 不变</text>
+
+<path d="M300 437 L256 437" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="262" y="430" font-size="10" fill="#5F5E5A">CAS</text>
+
+<!-- 底部说明 -->
+<rect x="24" y="500" width="732" height="86" rx="8" fill="#F7F6F2" stroke="#D6D3CB" stroke-width="0.6"/>
+<text x="38" y="522" font-size="11" font-weight="600" fill="#5F5E5A">两个关联字段（只靠这两个）</text>
+<text x="38" y="542" font-size="11" fill="#2C2C2A">· 业务 → 流程：biz_fill_data.process_instance_id  =  ACT_HI_PROCINST.ID_（approve 用它找待办）</text>
+<text x="38" y="560" font-size="11" fill="#2C2C2A">· 流程 → 业务：ACT_HI_PROCINST.BUSINESS_KEY_  =  String.valueOf(biz_fill_data.id)（Listener 改状态；流程结束后也能反查）</text>
+<text x="38" y="578" font-size="11" fill="#A32D2D">· 流程变量只放标量（pass、fillDataId）；biz_fill_item 明细不进引擎，按 fillDataId 查库</text>
+</svg>
