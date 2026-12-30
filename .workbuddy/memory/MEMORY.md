@@ -15,6 +15,7 @@
 - 应用端口固定 9100(gateway) / 9101(file) / 9102(core)，9000、9001 留给 MinIO。
 - `spring.docker.compose.enabled=false`：关闭 Boot 对 compose 的接管，避免它把容器 `MYSQL_DATABASE` 注入成数据源。启动顺序：先 `docker compose up -d`，再起服务。
 - 三个模块的 `log4j2.xml` 是三份拷贝，改日志级别要同步改三处。
+- Nacos 3.0.3 与 2.x 差异：首次启动 `users` 为空，先 `POST 8848/nacos/v3/auth/user/admin`（password）初始化管理员；登录 `/nacos/v3/auth/user/login`；发布配置用 `POST 8080/v3/console/cs/config`（dataId/groupName/namespaceId=public/content，header 带 accessToken）。
 
 ## 协作方式
 
