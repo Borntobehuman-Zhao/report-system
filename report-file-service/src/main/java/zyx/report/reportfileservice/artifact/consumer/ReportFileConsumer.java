@@ -1,15 +1,19 @@
 package zyx.report.reportfileservice.artifact.consumer;
 
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.ConsumeMode;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
+import org.apache.rocketmq.spring.core.RocketMQListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import zyx.report.reportfileservice.artifact.entity.FileArtifact;
+import zyx.report.reportfileservice.artifact.enums.FileStatus;
 import zyx.report.reportfileservice.artifact.mapper.FileArtifactMapper;
 
 import java.time.LocalDateTime;
@@ -17,40 +21,103 @@ import java.time.LocalDateTime;
 @Component
 @Slf4j
 @RequiredArgsConstructor
-@RocketMQMessageListener(
-    topic = "report-file-generate",
-    consumerGroup = "report-file-consumer",
-    consumeMode = ConsumeMode.CONCURRENTLY,
-    maxReconsumeTimes = 3
-)
-public class ReportFileConsumer {
+@RocketMQMessageListener(topic = "report-file-generate", consumerGroup = "report-file-consumer", consumeMode = ConsumeMode.CONCURRENTLY, maxReconsumeTimes = 3)
+public class ReportFileConsumer implements RocketMQListener<String> {
 
+    /**
+     * 处理中超时阈值：超过后允许被重投/其他消费者 CAS 接管，与 core 侧补偿口径一致（5 分钟）
+     */
+    private static final long CLAIM_TIMEOUT_MINUTES = 5L;
     private final FileArtifactMapper fileArtifactMapper;
     private final ObjectMapper objectMapper;
 
+    @Override
     public void onMessage(String message) {
-
+        String batchNo;
+        Long fillDataId;
+        try {
+            JsonNode node = objectMapper.readTree(message);
+            batchNo = node.path("batchNo").asText(null);
+            fillDataId = node.path("fillDataId").asLong();
+        } catch (Exception e) {
+            throw new RuntimeException("report-file-generate 消息解析失败 message=" + message, e);
+        }
+        if (batchNo == null || batchNo.isBlank()) {
+            throw new RuntimeException("report-file-generate 消息缺少 batchNo message=" + message);
+        }
+        // 2. 幂等认领：没抢到就直接 ACK（已有终态或别人在正常处理）
+        if (!claim(batchNo)) {
+            log.info("认领未命中，跳过 batchNo={}", batchNo);
+            return;
+        }
+        // 3. W5D3 先只打日志；生成 XML/Zip、上传 MinIO、回写与回调 core 在 W5D4
+        log.info("认领成功 batchNo={} fillDataId={}（生成 XML/Zip 在 W5D4）", batchNo, fillDataId);
     }
+
 
     private boolean claim(String batchNo) {
-        FileArtifact fileArtifact = new FileArtifact();
-        fileArtifact.setBatchNo(batchNo);
-        fileArtifact.setStatus(0);
+        FileArtifact claim = new FileArtifact();
+        claim.setBatchNo(batchNo);
+        claim.setStatus(FileStatus.PROCESSING.getCode());
         try {
-            fileArtifactMapper.insert(fileArtifact);
+            fileArtifactMapper.insert(claim);
+            return true;
         } catch (DuplicateKeyException e) {
-            FileArtifact fileArtifact1 = fileArtifactMapper.selectOne(new LambdaUpdateWrapper<FileArtifact>().eq(FileArtifact::getBatchNo, batchNo));
-            Integer status = fileArtifact1.getStatus();
-            if (status.equals(1)) {
-                return false;
-            }
-            if (status.equals(0)) {
-                LocalDateTime updateTime = fileArtifact1.getUpdateTime();
-                if
-            }
+            return claimExisting(batchNo);
         }
-
     }
 
+    private boolean claimExisting(String batchNo) {
+        FileArtifact existing = fileArtifactMapper.selectOne(
+            new LambdaQueryWrapper<FileArtifact>().eq(FileArtifact::getBatchNo, batchNo));
+        if (existing == null) {
+            log.warn("认领冲突但回查不到记录 batchNo={}", batchNo);
+            return false;
+        }
+        FileStatus status = FileStatus.of(existing.getStatus());
+        if (status == null) {
+            log.warn("file_artifact 状态非法 batchNo={} status={}", batchNo, existing.getStatus());
+            return false;
+        }
+        return switch (status) {
+            case SUCCESS -> false;                              // 已生成过，重复消息直接 ACK
+            case FAILED -> reclaimFailed(batchNo);              // 失败终态 → CAS 抢回处理中
+            case PROCESSING -> takeOverIfStale(batchNo, existing);
+        };
+    }
 
+    /**
+     * status=0：超时则 CAS 接管，未超时抛异常触发重试
+     */
+    private boolean takeOverIfStale(String batchNo, FileArtifact existing) {
+        LocalDateTime updateTime = existing.getUpdateTime();
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(CLAIM_TIMEOUT_MINUTES);
+        if (updateTime == null || !updateTime.isBefore(threshold)) {
+            throw new IllegalStateException("批次正在处理中，稍后重试 batchNo=" + batchNo);
+        }
+        boolean taken = fileArtifactMapper.refreshStale(batchNo, threshold) == 1;
+        if (taken) {
+            log.warn("超时接管成功 batchNo={} 旧 updateTime={}", batchNo, updateTime);
+        } else {
+            log.info("超时接管未命中（被别人抢先接管）batchNo={}", batchNo);
+        }
+        return taken;
+    }
+
+    /**
+     * status=2：CAS 把失败记录抢回处理中
+     */
+    private boolean reclaimFailed(String batchNo) {
+        int rows = fileArtifactMapper.update(new LambdaUpdateWrapper<FileArtifact>()
+            .set(FileArtifact::getStatus, FileStatus.PROCESSING.getCode())
+            .set(FileArtifact::getUpdateTime, LocalDateTime.now())
+            .eq(FileArtifact::getBatchNo, batchNo)
+            .eq(FileArtifact::getStatus, FileStatus.FAILED.getCode()));
+        if (rows == 1) {
+            log.warn("失败批次重新认领成功 batchNo={}", batchNo);
+        } else {
+            log.info("失败批次重新认领未命中（已被别人抢走）batchNo={}", batchNo);
+        }
+        return rows == 1;
+    }
 }
