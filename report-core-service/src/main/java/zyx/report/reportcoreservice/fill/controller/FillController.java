@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
 import zyx.report.reportcoreservice.fill.dto.FillDataVO;
 import zyx.report.reportcoreservice.fill.dto.FillDetailVO;
 import zyx.report.reportcoreservice.fill.dto.FillItemDTO;
@@ -35,6 +37,7 @@ public class FillController {
     /**
      * 填报数据列表（前端选择填报记录用）
      */
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.FILLER})
     @GetMapping("/list")
     public JsonData<List<FillDataVO>> list() {
         return JsonData.buildSuccess(fillService.listFillData());
@@ -43,11 +46,13 @@ public class FillController {
     /**
      * 填报数据详情 + 已有明细（前端回填输入框用）
      */
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.FILLER})
     @GetMapping("/{id}")
     public JsonData<FillDetailVO> detail(@PathVariable Long id) {
         return JsonData.buildSuccess(fillService.getFillDetail(id));
     }
 
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.FILLER})
     @PostMapping("/{id}/submit")
     public JsonData<Void> submit(@PathVariable Long id, @RequestBody @Valid FillSubmitDTO dto) {
         fillService.submit(id, toEntities(dto.getItems()));
@@ -55,6 +60,7 @@ public class FillController {
     }
 
 
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.FILLER})
     @GetMapping("/concurrent-test")
     public JsonData<Map<String, Object>> concurrentTest(
         @RequestParam Long id,
@@ -100,11 +106,13 @@ public class FillController {
         return JsonData.buildSuccess(r);
     }
 
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.APPROVER})
     @GetMapping("/todo")
     public JsonData<List<TodoVO>> todo(@RequestParam String assignee) {
         return JsonData.buildSuccess(fillService.listTodo(assignee));
     }
 
+    @RequireRole({RoleEnum.ADMIN, RoleEnum.APPROVER})
     @PostMapping("/{id}/approve")
     public JsonData<Void> approve(@PathVariable Long id, @RequestParam boolean pass) {
         fillService.approve(id, pass);

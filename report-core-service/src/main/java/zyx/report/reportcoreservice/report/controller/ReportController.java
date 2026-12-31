@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import zyx.report.common.exception.BizException;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
 import zyx.report.reportcoreservice.report.entity.BizReport;
 import zyx.report.reportcoreservice.report.entity.BizReportRecord;
 import zyx.report.reportcoreservice.report.service.ReportService;
@@ -23,11 +25,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 上报 HTTP 接口：提交上报、并发幂等测试、手动重试。
+ * 上报 HTTP 接口：提交上报、并发幂等测试、手动重试。管理员与填报员可用。
  */
 @RestController
 @RequestMapping("/report")
 @RequiredArgsConstructor
+@RequireRole({RoleEnum.ADMIN, RoleEnum.FILLER})
 public class ReportController {
 
     private final ReportService reportService;

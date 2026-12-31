@@ -15,6 +15,14 @@ public enum BizCodeEnum implements ErrorCode {
 
     PARAM_ERROR(400000, "参数错误"),
 
+    // 100 用户/认证
+    LOGIN_FAILED(100001, "账号或密码错误"),
+    USER_DISABLED(100002, "账号已停用，请联系管理员"),
+    USERNAME_REPEAT(100003, "账号已存在"),
+    USER_NOT_FOUND(100004, "用户不存在"),
+    UNAUTHORIZED(100401, "未登录或登录已过期"),
+    FORBIDDEN(100403, "当前角色无权限访问"),
+
     INDICATOR_NOT_FOUND(110001, "指标不存在"),
     INDICATOR_CODE_REPEAT(110002, "同级下指标编码重复"),
 

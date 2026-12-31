@@ -1,0 +1,38 @@
+### 登录（获取 token）
+# 演示账号：admin/admin123（管理员）、approver/123456（审批员）、filler/123456（填报员）
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"username":"admin","password":"admin123"}
+
+> {% client.global.set("token", response.body.data.token); %}
+
+### 当前登录用户
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### 用户列表（仅管理员）
+GET {{baseUrl}}/system/user/list
+Authorization: Bearer {{token}}
+
+### 新增用户（仅管理员）
+POST {{baseUrl}}/system/user
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"username":"zhangsan","password":"123456","nickname":"张三","role":"FILLER"}
+
+### 停用/启用用户（仅管理员，status: 1启用 0停用）
+PUT {{baseUrl}}/system/user/4/status?status=0
+Authorization: Bearer {{token}}
+
+### 重置密码（仅管理员）
+PUT {{baseUrl}}/system/user/4/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"password":"abcdef"}
+
+# 说明：其余 http/*.http 的业务接口现在都需要在请求头带
+#   Authorization: Bearer {{token}}
+# 先执行本文件第一条登录拿到 token，再复制到对应请求的 Header 里。

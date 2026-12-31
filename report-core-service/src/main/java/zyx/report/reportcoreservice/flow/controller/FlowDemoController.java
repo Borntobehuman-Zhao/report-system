@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
 import zyx.report.reportcoreservice.flow.FlowKeys;
 
 import java.util.LinkedHashMap;
@@ -20,11 +22,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Flowable 演示接口：查询待办任务、完成审批任务，用于理解流程引擎用法。
+ * Flowable 演示接口：查询待办任务、完成审批任务，用于理解流程引擎用法。仅管理员可用。
  */
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/flow/demo")
+@RequireRole(RoleEnum.ADMIN)
 public class FlowDemoController {
 
     private final RuntimeService runtimeService;

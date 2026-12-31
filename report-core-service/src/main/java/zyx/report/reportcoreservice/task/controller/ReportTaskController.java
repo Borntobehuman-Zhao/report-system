@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
 import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
 import zyx.report.reportcoreservice.task.dto.ReportTaskVO;
 import zyx.report.reportcoreservice.task.service.ReportTaskService;
@@ -11,11 +13,12 @@ import zyx.report.reportcoreservice.task.service.ReportTaskService;
 import java.util.List;
 
 /**
- * 上报任务 HTTP 接口：创建任务、发布任务、查询任务。
+ * 上报任务 HTTP 接口：创建任务、发布任务、查询任务。仅管理员可操作。
  */
 @RestController
 @RequestMapping("/task")
 @RequiredArgsConstructor
+@RequireRole(RoleEnum.ADMIN)
 public class ReportTaskController {
 
     private final ReportTaskService reportTaskService;

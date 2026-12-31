@@ -79,6 +79,13 @@ INSERT IGNORE INTO sys_outbox (id, biz_key, topic, payload, status, retry_count,
 INSERT IGNORE INTO file_artifact (id, batch_no, object_key, file_name, file_size, status, error_msg) VALUES
   (1, 'RPT_1_20261208', 'report-file/20261208/RPT_1_20261208.zip', 'RPT_1_20261208.zip', 20480, 1, NULL);
 
+-- 10. sys_user 系统用户（不开放注册，由管理员创建；密码为 BCrypt 哈希）
+-- 演示账号：admin/admin123（管理员）、approver/123456（审批员）、filler/123456（填报员）
+INSERT IGNORE INTO sys_user (id, username, password, nickname, role, org_id, status) VALUES
+  (1, 'admin',    '$2a$10$8SlgReOT4B6olawk2PWeuOnuzWnIekVW8/.TPTZpqdUXfok.Hm6m2', '系统管理员', 'ADMIN',    1, 1),
+  (2, 'approver', '$2a$10$sIqfaTL7o6OUtnUxbsQ.j.0hlzrk9/muGJ8iRE95sCuMBcpJANH4O', '审批员',     'APPROVER', 1, 1),
+  (3, 'filler',   '$2a$10$sIqfaTL7o6OUtnUxbsQ.j.0hlzrk9/muGJ8iRE95sCuMBcpJANH4O', '填报员',     'FILLER',   1, 1);
+
 -- ============================================================
 -- 如需整套重来（清空业务表 + Flowable 运行时表）：
 --   TRUNCATE TABLE biz_fill_item, biz_fill_data, biz_fill_task,

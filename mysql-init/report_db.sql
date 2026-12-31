@@ -272,10 +272,33 @@ CREATE TABLE IF NOT EXISTS file_artifact
   COLLATE = utf8mb4_unicode_ci COMMENT ='文件产物（MinIO存储）';
 
 
+-- ------------------------------------------------------------
+-- 10. sys_user 系统用户（登录 + 角色，不开放注册，由管理员创建）
+-- role: ADMIN 管理员 / APPROVER 审批员 / FILLER 填报员
+-- org_id: 单填报主体固定为 1，仅为将来多租户预留，目前不做租户隔离
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sys_user
+(
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    username    VARCHAR(64)     NOT NULL COMMENT '登录账号',
+    password    VARCHAR(100)    NOT NULL COMMENT '密码（BCrypt 哈希）',
+    nickname    VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '姓名/昵称',
+    role        VARCHAR(16)     NOT NULL COMMENT '角色：ADMIN管理员 APPROVER审批员 FILLER填报员',
+    org_id      BIGINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '所属单位ID：单主体固定1，为多租户预留',
+    status      TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_username (username)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='系统用户（登录与角色）';
+
+
 -- ============================================================
 -- 执行后自检（手工跑，别写进脚本）
 -- ------------------------------------------------------------
--- show tables from report_db;           -- 应看到 9 张表
+-- show tables from report_db;           -- 应看到 11 张表
 -- show tables from nacos;               -- 不应出现 biz_*
 -- show create table biz_indicator\G     -- 确认 parent_id 是 NOT NULL DEFAULT 0
 -- show index from biz_indicator;        -- 确认唯一键是 (report_id, parent_id, indicator_code)

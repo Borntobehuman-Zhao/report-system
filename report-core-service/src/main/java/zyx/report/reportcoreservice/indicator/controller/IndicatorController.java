@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorNode;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorSaveDTO;
 import zyx.report.reportcoreservice.indicator.dto.ValidationGroups;
@@ -13,11 +15,12 @@ import zyx.report.reportcoreservice.indicator.service.IndicatorService;
 import java.util.List;
 
 /**
- * 指标字典 HTTP 接口：列表/树查询、新增、修改、详情。
+ * 指标字典 HTTP 接口：列表/树查询、新增、修改、详情。仅管理员可维护。
  */
 @RestController
 @RequestMapping("/indicator")
 @RequiredArgsConstructor
+@RequireRole(RoleEnum.ADMIN)
 public class IndicatorController {
     private final IndicatorService indicatorService;
 
