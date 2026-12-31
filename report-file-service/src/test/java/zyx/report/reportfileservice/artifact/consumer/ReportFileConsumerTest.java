@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import zyx.report.reportfileservice.artifact.entity.FileArtifact;
 import zyx.report.reportfileservice.artifact.mapper.FileArtifactMapper;
+import zyx.report.reportfileservice.artifact.service.ReportFileProcessor;
 
 import java.time.LocalDateTime;
 
@@ -29,7 +30,8 @@ class ReportFileConsumerTest {
     private static final String MSG = "{\"batchNo\":\"RPT_1_20261230\",\"fillDataId\":1}";
 
     private final FileArtifactMapper mapper = mock(FileArtifactMapper.class);
-    private final ReportFileConsumer consumer = new ReportFileConsumer(mapper, new ObjectMapper());
+    private final ReportFileProcessor processor = mock(ReportFileProcessor.class);
+    private final ReportFileConsumer consumer = new ReportFileConsumer(mapper, new ObjectMapper(), processor);
 
     /** 纯 Mockito 单测没有 MP 容器，手动初始化实体元数据，否则 LambdaUpdateWrapper.set() 找不到 lambda 缓存 */
     @BeforeAll
@@ -50,23 +52,37 @@ class ReportFileConsumerTest {
     }
 
     @Test
-    @DisplayName("首次消费：insert 成功即认领成功，不查不改")
+    @DisplayName("首次消费：insert 成功即认领成功，交给 Processor 处理")
     void firstConsumeClaims() {
         assertDoesNotThrow(() -> consumer.onMessage(MSG));
         verify(mapper).insert(any(FileArtifact.class));
         verify(mapper, never()).selectOne(any());
         verify(mapper, never()).refreshStale(anyString(), any());
+        verify(processor).process("RPT_1_20261230", 1L);
     }
 
     @Test
-    @DisplayName("重复消息-已成功(status=1)：直接 ACK 跳过，不重做")
-    void duplicateOnSuccessSkips() {
+    @DisplayName("重复消息-已成功(status=1)：不重做文件，但补发一次成功回调")
+    void duplicateOnSuccessRetriesCallback() {
         insertConflict();
         when(mapper.selectOne(any())).thenReturn(existing(1, LocalDateTime.now()));
 
         assertDoesNotThrow(() -> consumer.onMessage(MSG));
         verify(mapper, never()).refreshStale(anyString(), any());
         verify(mapper, never()).update(any(LambdaUpdateWrapper.class));
+        verify(processor).retrySuccessCallback("RPT_1_20261230");
+        verify(processor, never()).process(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("重复消息-已成功但补发回调失败：异常抛出，交给 MQ 继续重试")
+    void duplicateOnSuccessCallbackFailureRetries() {
+        insertConflict();
+        when(mapper.selectOne(any())).thenReturn(existing(1, LocalDateTime.now()));
+        org.mockito.Mockito.doThrow(new RuntimeException("回调 core 失败"))
+            .when(processor).retrySuccessCallback("RPT_1_20261230");
+
+        assertThrows(RuntimeException.class, () -> consumer.onMessage(MSG));
     }
 
     @Test
@@ -78,6 +94,7 @@ class ReportFileConsumerTest {
 
         assertDoesNotThrow(() -> consumer.onMessage(MSG));
         verify(mapper).update(any(LambdaUpdateWrapper.class));
+        verify(processor).process("RPT_1_20261230", 1L);
     }
 
     @Test
@@ -109,6 +126,7 @@ class ReportFileConsumerTest {
 
         assertDoesNotThrow(() -> consumer.onMessage(MSG));
         verify(mapper).refreshStale(eq("RPT_1_20261230"), any(LocalDateTime.class));
+        verify(processor).process("RPT_1_20261230", 1L);
     }
 
     @Test

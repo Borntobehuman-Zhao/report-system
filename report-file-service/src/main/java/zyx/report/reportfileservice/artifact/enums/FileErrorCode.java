@@ -10,7 +10,9 @@ import zyx.report.common.enums.ErrorCode;
 public enum FileErrorCode implements ErrorCode {
 
     FILE_GENERATE_FAILED(150001, "文件生成失败"),
-    FILE_UPLOAD_FAILED(150002, "文件上传失败");
+    FILE_UPLOAD_FAILED(150002, "文件上传失败"),
+    PAYLOAD_QUERY_FAILED(150003, "回查上报数据失败"),
+    CALLBACK_FAILED(150004, "回调 core 失败");
 
     private final Integer code;
     private final String message;

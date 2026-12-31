@@ -15,14 +15,16 @@ import org.springframework.stereotype.Component;
 import zyx.report.reportfileservice.artifact.entity.FileArtifact;
 import zyx.report.reportfileservice.artifact.enums.FileStatus;
 import zyx.report.reportfileservice.artifact.mapper.FileArtifactMapper;
+import zyx.report.reportfileservice.artifact.service.ReportFileProcessor;
 
 import java.time.LocalDateTime;
 
 /**
- * report-file-generate 主题消费者（W5D3）：
+ * report-file-generate 主题消费者（W5D3/W5D6）：
  * 1) 解析消息里的 batchNo/fillDataId；
  * 2) 幂等认领 file_artifact（uk_batch_no 唯一索引 + 状态机 CAS，防止重复生成/并发消费）；
- * 3) 认领成功后的实际文件生成在 W5D5/D6 接入（当前只打日志）。
+ * 3) 认领成功 → ReportFileProcessor 走 Feign 回查 payload、生成上传、回调 core；
+ * 4) 若批次已成功（重复消息），补发一次成功回调（处理上次回调失败的情况），core 回调接口幂等。
  * <p>
  * MQ 消费语义：onMessage 正常返回 = ACK；抛异常 = 稍后重投（maxReconsumeTimes=3，超过进死信队列）。
  */
@@ -38,10 +40,11 @@ public class ReportFileConsumer implements RocketMQListener<String> {
     private static final long CLAIM_TIMEOUT_MINUTES = 5L;
     private final FileArtifactMapper fileArtifactMapper;
     private final ObjectMapper objectMapper;
+    private final ReportFileProcessor reportFileProcessor;
 
     /**
-     * MQ 入口：解析 JSON 消息（失败抛 RuntimeException 让消息重试/进 DLQ 留证据），
-     * 认领成功后只打日志；未抢到认领权（已成功或别人正在处理）直接 return ACK。
+     * MQ 入口：解析 JSON 消息（失败抛 RuntimeException 让消息重试/进 DLQ 留证据）；
+     * 认领成功交给 Processor 处理；未抢到认领权时，若已成功则补发回调，否则直接 return ACK。
      */
     @Override
     public void onMessage(String message) {
@@ -57,13 +60,22 @@ public class ReportFileConsumer implements RocketMQListener<String> {
         if (batchNo == null || batchNo.isBlank()) {
             throw new RuntimeException("report-file-generate 消息缺少 batchNo message=" + message);
         }
-        // 2. 幂等认领：没抢到就直接 ACK（已有终态或别人在正常处理）
+        // 2. 幂等认领：没抢到则区分「已成功但上次回调失败」与「已有终态/别人正在处理」
         if (!claim(batchNo)) {
-            log.info("认领未命中，跳过 batchNo={}", batchNo);
+            FileArtifact existing = fileArtifactMapper.selectOne(
+                new LambdaQueryWrapper<FileArtifact>().eq(FileArtifact::getBatchNo, batchNo));
+            if (existing != null && FileStatus.of(existing.getStatus()) == FileStatus.SUCCESS) {
+                // 文件已生成上传，只是回调 core 未完成：补发回调（失败会抛异常继续 MQ 重试）
+                reportFileProcessor.retrySuccessCallback(batchNo);
+                log.info("批次已生成过，补发回调成功 batchNo={}", batchNo);
+            } else {
+                log.info("认领未命中，跳过 batchNo={}", batchNo);
+            }
             return;
         }
-        // 3. W5D3 先只打日志；生成 XML/Zip、上传 MinIO、回写与回调 core 在 W5D4
-        log.info("认领成功 batchNo={} fillDataId={}（生成 XML/Zip 在 W5D4）", batchNo, fillDataId);
+        // 3. 认领成功：回查 payload → 生成上传 → 回调 core
+        log.info("认领成功 batchNo={} fillDataId={}", batchNo, fillDataId);
+        reportFileProcessor.process(batchNo, fillDataId);
     }
 
 

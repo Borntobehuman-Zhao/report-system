@@ -5,7 +5,9 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import zyx.report.reportcoreservice.fill.entity.BizFillItem;
+import zyx.report.reportcoreservice.report.dto.ReportItemVO;
 
 import java.util.List;
 
@@ -28,4 +30,17 @@ public interface BizFillItemMapper extends BaseMapper<BizFillItem> {
         </script>
         """)
     int insertBatch(@Param("items") List<BizFillItem> items);
+
+    /**
+     * 内部接口回查 payload 用：按 fill_data_id 关联指标字典，返回指标编码(code)与填报值(value)。
+     * 按指标 sort_no 排序，保证生成的 XML 中指标顺序稳定。
+     */
+    @Select("""
+        select i.indicator_code as code, fi.`value` as `value`
+          from biz_fill_item fi
+          join biz_indicator i on fi.indicator_id = i.id
+         where fi.fill_data_id = #{fillDataId}
+         order by i.sort_no, i.id
+        """)
+    List<ReportItemVO> selectPayloadItems(@Param("fillDataId") Long fillDataId);
 }

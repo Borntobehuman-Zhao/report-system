@@ -11,4 +11,17 @@
     <artifactId>report-common</artifactId>
 
     <!-- 纯共享模块：错误码接口、通用异常、统一响应体；不引入 Web/MVC，避免影响 gateway(WebFlux) -->
+    <build>
+        <plugins>
+            <!-- 父 pom 统一配置了 spring-boot-maven-plugin（repackage 可执行 jar），
+                 common 是普通依赖库没有 main class，必须跳过 repackage -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
