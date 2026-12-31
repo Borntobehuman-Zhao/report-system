@@ -29,6 +29,8 @@ public enum BizCodeEnum implements ErrorCode {
     REPORT_NOT_FOUND(120001, "报表不存在"),
     TASK_NOT_FOUND(120002, "上报任务不存在"),
     TASK_CODE_REPEAT(120003, "任务编码已存在"),
+    PLAN_NOT_FOUND(120004, "报送计划不存在"),
+    PLAN_TASK_EXISTS(120005, "该周期任务已生成，请到任务管理查看"),
 
     FILL_DATA_NOT_FOUND(130001, "填报记录不存在"),
     STATUS_TRANSITION_DENIED(130002, "非法的状态迁移"),

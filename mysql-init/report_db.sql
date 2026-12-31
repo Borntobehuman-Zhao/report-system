@@ -295,10 +295,53 @@ CREATE TABLE IF NOT EXISTS sys_user
   COLLATE = utf8mb4_unicode_ci COMMENT ='系统用户（登录与角色）';
 
 
+-- ------------------------------------------------------------
+-- 11. biz_report_plan 报送计划（任务模板）
+-- 与 biz_report_task（任务实例）分离：计划配置 cron，到点自动生成某一期的任务
+-- period_type：MONTH 月度 / QUARTER 季度 / YEAR 年度
+-- auto_publish：生成后是否自动发布（1 自动发布并生成填报数据；0 只生成草稿）
+-- next_generate_time：下次生成时间，调度器按它扫描，生成后按 cron 推进
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report_plan
+(
+    id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    plan_name          VARCHAR(128)    NOT NULL COMMENT '计划名称',
+    period_type        VARCHAR(16)     NOT NULL COMMENT '周期类型：MONTH月度 QUARTER季度 YEAR年度',
+    cron_expr          VARCHAR(64)     NOT NULL COMMENT '生成规则（Spring 6段 cron）',
+    auto_publish       TINYINT         NOT NULL DEFAULT 1 COMMENT '生成后是否自动发布：1是 0否',
+    status             TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：1启用 0停用',
+    next_generate_time DATETIME                 DEFAULT NULL COMMENT '下次生成时间',
+    create_time        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_status_next (status, next_generate_time)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='报送计划（任务模板，定时自动生成上报任务）';
+
+
+-- ------------------------------------------------------------
+-- 12. biz_report_plan_report 报送计划-填报表关联
+-- 计划勾选的报表：自动生成任务时一并写入 biz_report_task_report
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report_plan_report
+(
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    plan_id     BIGINT UNSIGNED NOT NULL COMMENT '报送计划ID',
+    report_id   BIGINT UNSIGNED NOT NULL COMMENT '报表ID（填报表）',
+    create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_plan_report (plan_id, report_id),
+    KEY idx_report (report_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='报送计划-填报表关联';
+
+
 -- ============================================================
 -- 执行后自检（手工跑，别写进脚本）
 -- ------------------------------------------------------------
--- show tables from report_db;           -- 应看到 11 张表
+-- show tables from report_db;           -- 应看到 13 张表
 -- show tables from nacos;               -- 不应出现 biz_*
 -- show create table biz_indicator\G     -- 确认 parent_id 是 NOT NULL DEFAULT 0
 -- show index from biz_indicator;        -- 确认唯一键是 (report_id, parent_id, indicator_code)

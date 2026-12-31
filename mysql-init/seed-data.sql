@@ -86,6 +86,15 @@ INSERT IGNORE INTO sys_user (id, username, password, nickname, role, org_id, sta
   (2, 'approver', '$2a$10$sIqfaTL7o6OUtnUxbsQ.j.0hlzrk9/muGJ8iRE95sCuMBcpJANH4O', '审批员',     'APPROVER', 1, 1),
   (3, 'filler',   '$2a$10$sIqfaTL7o6OUtnUxbsQ.j.0hlzrk9/muGJ8iRE95sCuMBcpJANH4O', '填报员',     'FILLER',   1, 1);
 
+-- 11. biz_report_plan 报送计划（月度自动下发示例；下次生成时间设在 2027-01-01 09:00，避免演示时立刻生成）
+INSERT IGNORE INTO biz_report_plan (id, plan_name, period_type, cron_expr, auto_publish, status, next_generate_time) VALUES
+  (1, '月度快报', 'MONTH', '0 0 9 1 * *', 1, 1, '2027-01-01 09:00:00');
+
+-- 12. biz_report_plan_report 计划勾选的填报表（计划 1 下发资产负债表、利润表两张报表）
+INSERT IGNORE INTO biz_report_plan_report (id, plan_id, report_id) VALUES
+  (1, 1, 1),
+  (2, 1, 2);
+
 -- ============================================================
 -- 如需整套重来（清空业务表 + Flowable 运行时表）：
 --   TRUNCATE TABLE biz_fill_item, biz_fill_data, biz_fill_task,
