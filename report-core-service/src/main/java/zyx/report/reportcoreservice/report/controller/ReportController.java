@@ -36,8 +36,9 @@ public class ReportController {
     private final ReportService reportService;
 
     /**
-     * 报表定义列表（前端报表下拉框用）
+     * 报表定义列表（前端任务/计划/指标页的报表下拉框用，属于管理配置，仅管理员可见）
      */
+    @RequireRole(RoleEnum.ADMIN)
     @GetMapping("/list")
     public JsonData<List<BizReport>> list() {
         return JsonData.buildSuccess(reportService.listReports());

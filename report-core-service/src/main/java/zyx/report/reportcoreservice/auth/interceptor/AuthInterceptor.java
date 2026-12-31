@@ -9,7 +9,9 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import zyx.report.common.exception.BizException;
 import zyx.report.reportcoreservice.auth.annotation.RequireRole;
+import zyx.report.reportcoreservice.auth.entity.SysUser;
 import zyx.report.reportcoreservice.auth.enums.RoleEnum;
+import zyx.report.reportcoreservice.auth.mapper.SysUserMapper;
 import zyx.report.reportcoreservice.auth.support.JwtUtils;
 import zyx.report.reportcoreservice.auth.support.LoginUser;
 import zyx.report.reportcoreservice.auth.support.UserContext;
@@ -31,6 +33,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtUtils jwtUtils;
+    private final SysUserMapper userMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -57,10 +60,16 @@ public class AuthInterceptor implements HandlerInterceptor {
         } catch (NumberFormatException e) {
             throw new BizException(BizCodeEnum.UNAUTHORIZED, "令牌内容非法");
         }
-        String username = claims.get("username", String.class);
-        String role = claims.get("role", String.class);
+        // 2. 以数据库为准校验账号仍存在且启用：停用账号后旧 token 立即失效，角色变更也即时生效
+        //    （JWT 本身无状态，不查库的话被停用的人还能拿旧 token 用到过期）
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || user.getStatus() == null || user.getStatus() != 1) {
+            throw new BizException(BizCodeEnum.UNAUTHORIZED, "账号不存在或已停用 userId=" + userId);
+        }
+        String username = user.getUsername();
+        String role = user.getRole();
 
-        // 2. 角色校验：方法上的 @RequireRole 优先，其次类上的
+        // 3. 角色校验：方法上的 @RequireRole 优先，其次类上的
         RequireRole required = handlerMethod.getMethodAnnotation(RequireRole.class);
         if (required == null) {
             required = handlerMethod.getBeanType().getAnnotation(RequireRole.class);
@@ -69,7 +78,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             throw new BizException(BizCodeEnum.FORBIDDEN, "当前角色无权限访问");
         }
 
-        // 3. 校验通过后才写入上下文，避免异常时 ThreadLocal 残留
+        // 4. 校验通过后才写入上下文，避免异常时 ThreadLocal 残留
         UserContext.set(new LoginUser(userId, username, role));
         return true;
     }

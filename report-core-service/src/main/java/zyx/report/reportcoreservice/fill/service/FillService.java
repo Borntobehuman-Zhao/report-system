@@ -10,6 +10,9 @@ import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import zyx.report.reportcoreservice.auth.enums.RoleEnum;
+import zyx.report.reportcoreservice.auth.support.LoginUser;
+import zyx.report.reportcoreservice.auth.support.UserContext;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.reportcoreservice.common.enums.BizStatus;
 import zyx.report.reportcoreservice.common.enums.BizStatusTransitions;
@@ -122,11 +125,22 @@ public class FillService {
         if (task == null) {
             throw new BizException(BizCodeEnum.APPROVAL_TASK_NOT_FOUND, "待办任务不存在  fillDataId= " + fillDataId);
         }
+        // 审批权限校验：非管理员只能审批分配给自己的待办，防止审批员越权审批别人的流程
+        LoginUser current = UserContext.require();
+        if (!RoleEnum.ADMIN.name().equals(current.role())
+            && task.getAssignee() != null && !task.getAssignee().equals(current.username())) {
+            throw new BizException(BizCodeEnum.FORBIDDEN, "该待办不属于当前审批人 taskAssignee=" + task.getAssignee());
+        }
         taskService.complete(task.getId(), Map.of(FlowKeys.VAR_PASS, pass));
     }
 
 
     public List<TodoVO> listTodo(String assignee) {
+        // 非管理员只能查自己的待办：忽略前端传入的 assignee，防止横向越权查看他人待办
+        LoginUser current = UserContext.require();
+        if (!RoleEnum.ADMIN.name().equals(current.role())) {
+            assignee = current.username();
+        }
 
         List<Task> taskList = taskService.createTaskQuery().taskAssignee(assignee).orderByTaskCreateTime().desc().list();
 
