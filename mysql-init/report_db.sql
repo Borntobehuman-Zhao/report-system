@@ -109,6 +109,25 @@ CREATE TABLE IF NOT EXISTS biz_report_task
 
 
 -- ------------------------------------------------------------
+-- 3.1 biz_report_task_report 上报任务-填报表关联
+-- 下发任务时勾选的填报表：一个上报任务可以选多张报表
+-- 发布时只按这里勾选的报表派生 biz_fill_task，不再默认下发全部报表
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS biz_report_task_report
+(
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    report_task_id BIGINT UNSIGNED NOT NULL COMMENT '上报任务ID',
+    report_id      BIGINT UNSIGNED NOT NULL COMMENT '报表ID（填报表）',
+    create_time    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_task_report (report_task_id, report_id),
+    KEY idx_report (report_id)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci COMMENT ='上报任务-填报表关联（任务勾选的报表）';
+
+
+-- ------------------------------------------------------------
 -- 4. biz_fill_task 填报任务
 -- 同一次上报里同一张报表只有一条任务
 -- ------------------------------------------------------------

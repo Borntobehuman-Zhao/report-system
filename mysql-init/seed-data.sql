@@ -43,6 +43,11 @@ INSERT IGNORE INTO biz_indicator
 INSERT IGNORE INTO biz_report_task (id, task_code, task_name, period, trigger_type, cron_expr, deadline, status) VALUES
   (1, 'RT2026Q4', '2026年四季度国资上报', '2026Q4', 'MANUAL', NULL, '2026-12-31 18:00:00', 2);
 
+-- 3.1 biz_report_task_report 任务勾选的填报表（任务 1 选了资产负债表 + 利润表）
+INSERT IGNORE INTO biz_report_task_report (id, report_task_id, report_id) VALUES
+  (1, 1, 1),
+  (2, 1, 2);
+
 -- 4. biz_fill_task 填报任务（上报任务 1 × 两张报表）
 INSERT IGNORE INTO biz_fill_task (id, report_task_id, report_id, deadline, status) VALUES
   (1, 1, 1, '2026-12-31 18:00:00', 3),   -- 资产负债表：已完成

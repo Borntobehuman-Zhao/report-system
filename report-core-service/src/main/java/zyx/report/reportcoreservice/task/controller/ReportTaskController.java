@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import zyx.report.common.result.JsonData;
 import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
-import zyx.report.reportcoreservice.task.entity.BizReportTask;
+import zyx.report.reportcoreservice.task.dto.ReportTaskVO;
 import zyx.report.reportcoreservice.task.service.ReportTaskService;
 
 import java.util.List;
@@ -34,12 +34,12 @@ public class ReportTaskController {
      * 任务列表（前端任务管理页）
      */
     @GetMapping("/list")
-    public JsonData<List<BizReportTask>> list() {
+    public JsonData<List<ReportTaskVO>> list() {
         return JsonData.buildSuccess(reportTaskService.list());
     }
 
     @GetMapping("/{id}")
-    public JsonData<BizReportTask> detail(@PathVariable Long id) {
+    public JsonData<ReportTaskVO> detail(@PathVariable Long id) {
         return JsonData.buildSuccess(reportTaskService.detail(id));
     }
 }
