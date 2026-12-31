@@ -177,34 +177,11 @@ public class FillService {
 
 
     /**
-     * 填报数据列表（前端填报页/上报页用）：按 id 升序返回全部填报数据，并补充报表名称。
+     * 填报数据列表（前端填报页/上报页用）：
+     * 由 Mapper 关联报表、填报任务、上报任务，带出报表名/任务名/周期，按 id 升序。
      */
     public List<FillDataVO> listFillData() {
-        List<BizFillData> dataList = fillDataMapper.selectList(
-            new LambdaQueryWrapper<BizFillData>().orderByAsc(BizFillData::getId));
-        if (dataList.isEmpty()) {
-            return List.of();
-        }
-        // 一次查出所有涉及的报表，避免循环里逐条查报表（N+1）
-        List<Long> reportIds = dataList.stream()
-            .map(BizFillData::getReportId).filter(Objects::nonNull).distinct().toList();
-        Map<Long, BizReport> reportById = reportIds.isEmpty() ? Map.of()
-            : reportMapper.selectByIds(reportIds).stream()
-                .collect(Collectors.toMap(BizReport::getId, e -> e));
-
-        List<FillDataVO> result = new ArrayList<>(dataList.size());
-        for (BizFillData data : dataList) {
-            FillDataVO vo = new FillDataVO();
-            vo.setId(data.getId());
-            vo.setReportId(data.getReportId());
-            BizReport report = data.getReportId() == null ? null : reportById.get(data.getReportId());
-            vo.setReportName(report == null ? null : report.getReportName());
-            vo.setBizStatus(data.getBizStatus());
-            vo.setSubmitTime(data.getSubmitTime());
-            vo.setUpdateTime(data.getUpdateTime());
-            result.add(vo);
-        }
-        return result;
+        return fillDataMapper.selectFillDataList();
     }
 
     /**

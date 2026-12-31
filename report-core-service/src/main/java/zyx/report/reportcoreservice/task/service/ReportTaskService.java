@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.common.exception.BizException;
+import zyx.report.reportcoreservice.fill.mapper.BizFillDataMapper;
 import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
 import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.mapper.BizFillTaskMapper;
@@ -25,6 +26,7 @@ public class ReportTaskService {
 
     private final BizFillTaskMapper fillTaskMapper;
     private final BizReportTaskMapper taskMapper;
+    private final BizFillDataMapper fillDataMapper;
 
 
     /**
@@ -49,7 +51,9 @@ public class ReportTaskService {
     }
 
     /**
-     * 发布：1草稿 → 2已发布，并派生填报任务
+     * 发布：1草稿 → 2已发布，并为每张启用的报表派生填报任务 + 对应的填报数据。
+     * 链路：biz_report_task（上报活动）→ biz_fill_task（任务×报表）→ biz_fill_data（每张报表一条可填报记录）；
+     * 指标不挂在任务上，指标属于报表模板（biz_indicator.report_id），填报时按 report_id 加载。
      */
     @Transactional(rollbackFor = Exception.class)
     public int publish(Long taskId) {
@@ -68,7 +72,11 @@ public class ReportTaskService {
         if (rows == 0) {
             throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "并发冲突，请重试");
         }
-        return fillTaskMapper.deriveFillTasks(taskId, task.getDeadline());
+        int fillTaskCount = fillTaskMapper.deriveFillTasks(taskId, task.getDeadline());
+        // 只生成 biz_fill_task 的话，填报页查的是 biz_fill_data，新任务不会出现可填报记录；
+        // 所以发布时同步为每个填报任务生成一条填报数据（单主体 org_id=1，待填报 0）
+        fillDataMapper.deriveFillData(taskId);
+        return fillTaskCount;
     }
 
     /**

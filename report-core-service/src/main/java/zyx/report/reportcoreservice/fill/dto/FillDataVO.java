@@ -16,6 +16,10 @@ public class FillDataVO {
     private Long reportId;
     /** 报表名称（来自 biz_report，便于前端展示） */
     private String reportName;
+    /** 所属上报任务名称（来自 biz_report_task） */
+    private String taskName;
+    /** 所属上报周期，如 2026Q4（来自 biz_report_task） */
+    private String period;
     /** 业务状态：0待填报/1待审批/2已退回/3待上报/4上报中/5已上报/6上报失败 */
     private Integer bizStatus;
     /** 提交时间（进入待审批时写入） */
