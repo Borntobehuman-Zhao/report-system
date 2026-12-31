@@ -13,6 +13,8 @@ import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.mapper.BizFillTaskMapper;
 import zyx.report.reportcoreservice.task.mapper.BizReportTaskMapper;
 
+import java.util.List;
+
 /**
  * 上报任务业务服务：创建任务、发布任务（生成填报任务/填报数据）与查询。
  */
@@ -67,6 +69,14 @@ public class ReportTaskService {
             throw new BizException(BizCodeEnum.STATUS_TRANSITION_DENIED, "并发冲突，请重试");
         }
         return fillTaskMapper.deriveFillTasks(taskId, task.getDeadline());
+    }
+
+    /**
+     * 任务列表（前端任务管理页用）：按 id 倒序，最新创建的在最上面
+     */
+    public List<BizReportTask> list() {
+        return taskMapper.selectList(Wrappers.<BizReportTask>lambdaQuery()
+            .orderByDesc(BizReportTask::getId));
     }
 
     public BizReportTask detail(Long taskId) {

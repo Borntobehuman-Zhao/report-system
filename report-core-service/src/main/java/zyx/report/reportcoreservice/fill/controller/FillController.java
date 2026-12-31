@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.fill.dto.FillDataVO;
+import zyx.report.reportcoreservice.fill.dto.FillDetailVO;
 import zyx.report.reportcoreservice.fill.dto.FillItemDTO;
 import zyx.report.reportcoreservice.fill.dto.FillSubmitDTO;
 import zyx.report.reportcoreservice.fill.dto.TodoVO;
@@ -29,6 +31,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class FillController {
 
     private final FillService fillService;
+
+    /**
+     * 填报数据列表（前端选择填报记录用）
+     */
+    @GetMapping("/list")
+    public JsonData<List<FillDataVO>> list() {
+        return JsonData.buildSuccess(fillService.listFillData());
+    }
+
+    /**
+     * 填报数据详情 + 已有明细（前端回填输入框用）
+     */
+    @GetMapping("/{id}")
+    public JsonData<FillDetailVO> detail(@PathVariable Long id) {
+        return JsonData.buildSuccess(fillService.getFillDetail(id));
+    }
 
     @PostMapping("/{id}/submit")
     public JsonData<Void> submit(@PathVariable Long id, @RequestBody @Valid FillSubmitDTO dto) {

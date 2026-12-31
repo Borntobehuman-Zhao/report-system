@@ -8,6 +8,8 @@ import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
 import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.service.ReportTaskService;
 
+import java.util.List;
+
 /**
  * 上报任务 HTTP 接口：创建任务、发布任务、查询任务。
  */
@@ -26,6 +28,14 @@ public class ReportTaskController {
     @PostMapping("/{id}/publish")
     public JsonData<Integer> publish(@PathVariable Long id) {
         return JsonData.buildSuccess(reportTaskService.publish(id));
+    }
+
+    /**
+     * 任务列表（前端任务管理页）
+     */
+    @GetMapping("/list")
+    public JsonData<List<BizReportTask>> list() {
+        return JsonData.buildSuccess(reportTaskService.list());
     }
 
     @GetMapping("/{id}")

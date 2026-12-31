@@ -15,11 +15,14 @@ import zyx.report.common.exception.BizException;
 import zyx.report.reportcoreservice.fill.mapper.BizFillDataMapper;
 import zyx.report.reportcoreservice.outbox.entity.SysOutbox;
 import zyx.report.reportcoreservice.outbox.mapper.SysOutboxMapper;
+import zyx.report.reportcoreservice.report.entity.BizReport;
 import zyx.report.reportcoreservice.report.entity.BizReportRecord;
+import zyx.report.reportcoreservice.report.mapper.BizReportMapper;
 import zyx.report.reportcoreservice.report.mapper.BizReportRecordMapper;
 import zyx.report.reportcoreservice.report.support.BatchNoGenerator;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 
 /**
@@ -35,11 +38,35 @@ import java.time.LocalDateTime;
 public class ReportService {
 
     private final BizReportRecordMapper reportRecordMapper;
+    private final BizReportMapper reportMapper;
     private final SysOutboxMapper outboxMapper;
     private final BizFillDataMapper fillDataMapper;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
     private static final String TOPIC_REPORT_GENERATE = "report-file-generate";
+
+    /**
+     * 报表定义列表（前端下拉框用）：只返回启用中的报表，按 sort_no 排序
+     */
+    public List<BizReport> listReports() {
+        return reportMapper.selectList(new LambdaQueryWrapper<BizReport>()
+            .eq(BizReport::getStatus, 1)
+            .orderByAsc(BizReport::getSortNo));
+    }
+
+    /**
+     * 上报批次列表（前端上报管理页用）：按 id 倒序取最近 100 条；
+     * fillDataId 非空时只查该填报数据对应的批次。
+     */
+    public List<BizReportRecord> listRecords(Long fillDataId) {
+        LambdaQueryWrapper<BizReportRecord> wrapper = new LambdaQueryWrapper<BizReportRecord>()
+            .orderByDesc(BizReportRecord::getId)
+            .last("limit 100");
+        if (fillDataId != null) {
+            wrapper.eq(BizReportRecord::getFillDataId, fillDataId);
+        }
+        return reportRecordMapper.selectList(wrapper);
+    }
 
 
     /**

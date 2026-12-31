@@ -20,9 +20,9 @@ import zyx.report.reportfileservice.artifact.mapper.FileArtifactMapper;
  * <p>
  * 回调失败的处理：
  * - 生成失败：Generator 已 markFailed，这里再通知 core 失败（0→2、4→6），然后重抛触发 MQ 重试/进 DLQ；
- *   若 core 回调本身失败只记日志，不掩盖原始异常，core 侧有补偿任务兜底。
+ * 若 core 回调本身失败只记日志，不掩盖原始异常，core 侧有补偿任务兜底。
  * - 成功但回调 core 失败：file_artifact 已是成功态，不能重做；抛异常让 MQ 重投，Consumer 看到 SUCCESS
- *   会调用 retrySuccessCallback 补发回调（core 回调接口幂等），直到回调成功才 ACK。
+ * 会调用 retrySuccessCallback 补发回调（core 回调接口幂等），直到回调成功才 ACK。
  */
 @Service
 @RequiredArgsConstructor

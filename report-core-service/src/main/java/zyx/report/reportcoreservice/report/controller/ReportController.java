@@ -1,6 +1,7 @@
 package zyx.report.reportcoreservice.report.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -8,9 +9,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import zyx.report.common.exception.BizException;
 import zyx.report.common.result.JsonData;
+import zyx.report.reportcoreservice.report.entity.BizReport;
+import zyx.report.reportcoreservice.report.entity.BizReportRecord;
 import zyx.report.reportcoreservice.report.service.ReportService;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -27,6 +31,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ReportController {
 
     private final ReportService reportService;
+
+    /**
+     * 报表定义列表（前端报表下拉框用）
+     */
+    @GetMapping("/list")
+    public JsonData<List<BizReport>> list() {
+        return JsonData.buildSuccess(reportService.listReports());
+    }
+
+    /**
+     * 上报批次列表（前端上报管理页用），可按 fillDataId 过滤
+     */
+    @GetMapping("/records")
+    public JsonData<List<BizReportRecord>> records(@RequestParam(required = false) Long fillDataId) {
+        return JsonData.buildSuccess(reportService.listRecords(fillDataId));
+    }
 
     @PostMapping("/{fillDataId}/submit-report")
     public JsonData<String> submitReport(@PathVariable Long fillDataId) {

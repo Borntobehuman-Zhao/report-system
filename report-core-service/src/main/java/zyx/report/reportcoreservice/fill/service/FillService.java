@@ -14,6 +14,9 @@ import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.reportcoreservice.common.enums.BizStatus;
 import zyx.report.reportcoreservice.common.enums.BizStatusTransitions;
 import zyx.report.common.exception.BizException;
+import zyx.report.reportcoreservice.fill.dto.FillDataVO;
+import zyx.report.reportcoreservice.fill.dto.FillDetailVO;
+import zyx.report.reportcoreservice.fill.dto.FillItemVO;
 import zyx.report.reportcoreservice.fill.dto.TodoVO;
 import zyx.report.reportcoreservice.fill.entity.BizFillData;
 import zyx.report.reportcoreservice.fill.entity.BizFillItem;
@@ -172,6 +175,65 @@ public class FillService {
         return result;
     }
 
+
+    /**
+     * 填报数据列表（前端填报页/上报页用）：按 id 升序返回全部填报数据，并补充报表名称。
+     */
+    public List<FillDataVO> listFillData() {
+        List<BizFillData> dataList = fillDataMapper.selectList(
+            new LambdaQueryWrapper<BizFillData>().orderByAsc(BizFillData::getId));
+        if (dataList.isEmpty()) {
+            return List.of();
+        }
+        // 一次查出所有涉及的报表，避免循环里逐条查报表（N+1）
+        List<Long> reportIds = dataList.stream()
+            .map(BizFillData::getReportId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, BizReport> reportById = reportIds.isEmpty() ? Map.of()
+            : reportMapper.selectByIds(reportIds).stream()
+                .collect(Collectors.toMap(BizReport::getId, e -> e));
+
+        List<FillDataVO> result = new ArrayList<>(dataList.size());
+        for (BizFillData data : dataList) {
+            FillDataVO vo = new FillDataVO();
+            vo.setId(data.getId());
+            vo.setReportId(data.getReportId());
+            BizReport report = data.getReportId() == null ? null : reportById.get(data.getReportId());
+            vo.setReportName(report == null ? null : report.getReportName());
+            vo.setBizStatus(data.getBizStatus());
+            vo.setSubmitTime(data.getSubmitTime());
+            vo.setUpdateTime(data.getUpdateTime());
+            result.add(vo);
+        }
+        return result;
+    }
+
+    /**
+     * 填报数据详情（前端回填用）：主表信息 + 已有明细；记录不存在抛业务异常。
+     */
+    public FillDetailVO getFillDetail(Long fillDataId) {
+        BizFillData data = fillDataMapper.selectById(fillDataId);
+        if (data == null) {
+            throw new BizException(BizCodeEnum.FILL_DATA_NOT_FOUND, "id=" + fillDataId);
+        }
+        BizReport report = data.getReportId() == null ? null : reportMapper.selectById(data.getReportId());
+        List<FillItemVO> items = fillItemMapper.selectList(
+                new LambdaQueryWrapper<BizFillItem>().eq(BizFillItem::getFillDataId, fillDataId))
+            .stream().map(item -> {
+                FillItemVO vo = new FillItemVO();
+                vo.setIndicatorId(item.getIndicatorId());
+                vo.setValue(item.getValue());
+                return vo;
+            }).toList();
+
+        FillDetailVO vo = new FillDetailVO();
+        vo.setId(data.getId());
+        vo.setReportId(data.getReportId());
+        vo.setReportName(report == null ? null : report.getReportName());
+        vo.setBizStatus(data.getBizStatus());
+        vo.setSubmitTime(data.getSubmitTime());
+        vo.setItems(items);
+        return vo;
+    }
 
     /**
      * 明细里的指标必须属于本报表、是叶子、未停用
