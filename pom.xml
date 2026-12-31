@@ -81,6 +81,7 @@
 
     <!--子模块-->
     <modules>
+        <module>report-common</module>
         <module>report-gateway</module>
         <module>report-core-service</module>
         <module>report-file-service</module>

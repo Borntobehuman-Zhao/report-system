@@ -4,7 +4,9 @@ import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportfileservice.artifact.config.MinioProperties;
+import zyx.report.reportfileservice.artifact.enums.FileErrorCode;
 
 import java.io.ByteArrayInputStream;
 
@@ -28,7 +30,7 @@ public class MinioFileStorage implements FileStorage {
             return objectKey;
         } catch (Exception e) {
             // 把受检异常统一翻译成运行时异常，保留原始 cause 方便排查
-            throw new IllegalStateException("上传 MinIO 失败 objectKey=" + objectKey, e);
+            throw new BizException(FileErrorCode.FILE_UPLOAD_FAILED, "上传 MinIO 失败 objectKey=" + objectKey, e);
         }
     }
 }

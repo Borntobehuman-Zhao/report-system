@@ -4,7 +4,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.util.DigestUtils;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportfileservice.artifact.dto.ReportItem;
+import zyx.report.reportfileservice.artifact.enums.FileErrorCode;
 import zyx.report.reportfileservice.artifact.dto.ReportPayload;
 import zyx.report.reportfileservice.artifact.generator.XmlBuilder;
 import zyx.report.reportfileservice.artifact.generator.ZipBuilder;
@@ -18,6 +20,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -88,8 +91,9 @@ class ReportFileGeneratorTest {
         when(fileStorage.upload(eq(OBJECT_KEY), any(byte[].class), eq("application/zip")))
             .thenThrow(new IllegalStateException("上传 MinIO 失败"));
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> generator.generate(BATCH_NO, payload()));
+        BizException ex = assertThrows(BizException.class, () -> generator.generate(BATCH_NO, payload()));
 
+        assertSame(FileErrorCode.FILE_GENERATE_FAILED, ex.getErrorCode());
         assertTrue(ex.getMessage().contains(BATCH_NO));
         assertTrue(ex.getCause() instanceof IllegalStateException);
         verify(fileArtifactService).markFailed(BATCH_NO, "上传 MinIO 失败");
@@ -103,8 +107,9 @@ class ReportFileGeneratorTest {
             .thenThrow(new IllegalStateException("上传 MinIO 失败"));
         doThrow(new RuntimeException("DB down")).when(fileArtifactService).markFailed(anyString(), anyString());
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> generator.generate(BATCH_NO, payload()));
+        BizException ex = assertThrows(BizException.class, () -> generator.generate(BATCH_NO, payload()));
 
+        assertSame(FileErrorCode.FILE_GENERATE_FAILED, ex.getErrorCode());
         assertTrue(ex.getCause() instanceof IllegalStateException);
         assertEquals("上传 MinIO 失败", ex.getCause().getMessage());
     }
@@ -131,8 +136,9 @@ class ReportFileGeneratorTest {
     void invalidPayloadMarksFailed() {
         when(fileArtifactService.markFailed(eq(BATCH_NO), anyString())).thenReturn(true);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> generator.generate(BATCH_NO, null));
+        BizException ex = assertThrows(BizException.class, () -> generator.generate(BATCH_NO, null));
 
+        assertSame(FileErrorCode.FILE_GENERATE_FAILED, ex.getErrorCode());
         assertTrue(ex.getCause() instanceof IllegalArgumentException);
         verify(fileArtifactService).markFailed(eq(BATCH_NO), anyString());
         verifyNoInteractions(fileStorage);

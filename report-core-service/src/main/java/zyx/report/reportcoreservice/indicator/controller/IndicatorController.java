@@ -3,7 +3,7 @@ package zyx.report.reportcoreservice.indicator.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import zyx.report.reportcoreservice.common.result.JsonData;
+import zyx.report.common.result.JsonData;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorNode;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorSaveDTO;
 import zyx.report.reportcoreservice.indicator.dto.ValidationGroups;

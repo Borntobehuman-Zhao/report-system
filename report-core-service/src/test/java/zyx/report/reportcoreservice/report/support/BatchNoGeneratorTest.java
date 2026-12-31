@@ -3,7 +3,7 @@ package zyx.report.reportcoreservice.report.support;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
-import zyx.report.reportcoreservice.common.exception.BizException;
+import zyx.report.common.exception.BizException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -59,7 +59,7 @@ class BatchNoGeneratorTest {
         assertThrows(BizException.class, () -> BatchNoGenerator.generate(0L));
 
         BizException ex = assertThrows(BizException.class, () -> BatchNoGenerator.generate(-1L));
-        assertEquals(BizCodeEnum.PARAM_ERROR, ex.getBizCodeEnum());
+        assertEquals(BizCodeEnum.PARAM_ERROR, ex.getErrorCode());
     }
 
     @Test

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>zyx.report</groupId>
+        <artifactId>report-system</artifactId>
+        <version>v1.1</version>
+    </parent>
+
+    <artifactId>report-common</artifactId>
+
+    <!-- 纯共享模块：错误码接口、通用异常、统一响应体；不引入 Web/MVC，避免影响 gateway(WebFlux) -->
+</project>

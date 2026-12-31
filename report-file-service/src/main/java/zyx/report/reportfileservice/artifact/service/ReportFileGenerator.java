@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.DigestUtils;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportfileservice.artifact.dto.ReportPayload;
+import zyx.report.reportfileservice.artifact.enums.FileErrorCode;
 import zyx.report.reportfileservice.artifact.generator.XmlBuilder;
 import zyx.report.reportfileservice.artifact.generator.ZipBuilder;
 import zyx.report.reportfileservice.artifact.storage.FileStorage;
@@ -43,7 +45,7 @@ public class ReportFileGenerator {
             } catch (Exception ex) {
                 log.error("标记失败也失败 batchNo={}", batchNo, ex);
             }
-            throw new RuntimeException("文件生成失败 batchNo=" + batchNo, e);
+            throw new BizException(FileErrorCode.FILE_GENERATE_FAILED, "文件生成失败 batchNo=" + batchNo, e);
         }
     }
 

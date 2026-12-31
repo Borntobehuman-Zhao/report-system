@@ -9,7 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
-import zyx.report.reportcoreservice.common.exception.BizException;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorNode;
 import zyx.report.reportcoreservice.indicator.dto.IndicatorSaveDTO;
 import zyx.report.reportcoreservice.indicator.entity.BizIndicator;

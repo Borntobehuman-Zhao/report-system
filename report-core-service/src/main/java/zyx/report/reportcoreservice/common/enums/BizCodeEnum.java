@@ -1,6 +1,7 @@
 package zyx.report.reportcoreservice.common.enums;
 
 import lombok.Getter;
+import zyx.report.common.enums.ErrorCode;
 
 
 /**
@@ -8,7 +9,7 @@ import lombok.Getter;
  * 110 指标服务 / 120 任务服务 / 130 填报服务 / 140 上报服务 / 500 系统
  */
 @Getter
-public enum BizCodeEnum {
+public enum BizCodeEnum implements ErrorCode {
 
     SUCCESS(0, "成功"),
 

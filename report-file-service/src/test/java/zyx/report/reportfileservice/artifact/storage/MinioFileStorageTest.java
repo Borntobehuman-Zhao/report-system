@@ -6,7 +6,9 @@ import io.minio.PutObjectArgs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportfileservice.artifact.config.MinioProperties;
+import zyx.report.reportfileservice.artifact.enums.FileErrorCode;
 
 import java.io.IOException;
 
@@ -42,15 +44,16 @@ class MinioFileStorageTest {
     }
 
     @Test
-    @DisplayName("upload 失败：MinIO 异常包装成 IllegalStateException，保留 cause")
+    @DisplayName("upload 失败：MinIO 异常包装成 BizException，保留 cause 与错误码")
     void uploadFailureWrapsException() throws Exception {
         properties.setBucket("report-files");
         IOException cause = new IOException("connect timeout");
         when(minioClient.putObject(any(PutObjectArgs.class))).thenThrow(cause);
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
+        BizException ex = assertThrows(BizException.class,
             () -> storage.upload("k", new byte[]{1}, "application/zip"));
 
+        assertSame(FileErrorCode.FILE_UPLOAD_FAILED, ex.getErrorCode());
         assertSame(cause, ex.getCause());
         assertEquals(true, ex.getMessage().contains("k"));
     }

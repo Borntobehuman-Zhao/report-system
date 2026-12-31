@@ -7,7 +7,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
-import zyx.report.reportcoreservice.common.exception.BizException;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
 import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.mapper.BizFillTaskMapper;

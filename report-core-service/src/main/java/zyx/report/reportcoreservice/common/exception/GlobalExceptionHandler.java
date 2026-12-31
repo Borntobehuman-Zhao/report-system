@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
-import zyx.report.reportcoreservice.common.result.JsonData;
+import zyx.report.common.enums.CommonErrorCode;
+import zyx.report.common.exception.BizException;
+import zyx.report.common.result.JsonData;
 
 
 @Slf4j
@@ -25,8 +26,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BizException.class)
     public JsonData<Void> handleBizException(BizException e) {
         log.warn("业务异常 code={} msg={} detail={}",
-            e.getBizCodeEnum().getCode(), e.getBizCodeEnum().getMessage(), e.getMessage());
-        return JsonData.buildCodeAndMsg(e.getBizCodeEnum().getCode(), e.getBizCodeEnum().getMessage());
+            e.getErrorCode().getCode(), e.getErrorCode().getMessage(), e.getMessage());
+        return JsonData.buildCodeAndMsg(e.getErrorCode().getCode(), e.getErrorCode().getMessage());
     }
 
     /**
@@ -38,7 +39,7 @@ public class GlobalExceptionHandler {
             ? e.getBindingResult().getFieldError().getDefaultMessage()
             : "参数校验失败";
         log.warn("参数校验失败：{}", message);
-        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(), message);
+        return JsonData.buildCodeAndMsg(CommonErrorCode.PARAM_ERROR.getCode(), message);
     }
 
     /**
@@ -50,7 +51,7 @@ public class GlobalExceptionHandler {
             ? e.getBindingResult().getFieldError().getDefaultMessage()
             : "参数绑定失败";
         log.warn("参数绑定失败：{}", message);
-        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(), message);
+        return JsonData.buildCodeAndMsg(CommonErrorCode.PARAM_ERROR.getCode(), message);
     }
 
     /**
@@ -59,7 +60,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public JsonData<Void> handleMissingParam(MissingServletRequestParameterException e) {
         log.warn("缺少参数：{}", e.getParameterName());
-        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(),
+        return JsonData.buildCodeAndMsg(CommonErrorCode.PARAM_ERROR.getCode(),
             "缺少参数：" + e.getParameterName());
     }
 
@@ -69,7 +70,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public JsonData<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         log.warn("参数类型错误：{}={}", e.getName(), e.getValue());
-        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(),
+        return JsonData.buildCodeAndMsg(CommonErrorCode.PARAM_ERROR.getCode(),
             "参数类型错误：" + e.getName());
     }
 
@@ -79,7 +80,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public JsonData<Void> handleNotFound(NoResourceFoundException e) {
         log.warn("路径不存在：{}", e.getResourcePath());
-        return JsonData.buildCodeAndMsg(404000, "接口不存在：" + e.getResourcePath());
+        return JsonData.buildCodeAndMsg(CommonErrorCode.NOT_FOUND.getCode(), "接口不存在：" + e.getResourcePath());
     }
 
     /**
@@ -88,7 +89,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public JsonData<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
         log.warn("方法不支持：{}", e.getMethod());
-        return JsonData.buildCodeAndMsg(405000, "不支持的请求方法：" + e.getMethod());
+        return JsonData.buildCodeAndMsg(CommonErrorCode.METHOD_NOT_ALLOWED.getCode(), "不支持的请求方法：" + e.getMethod());
     }
 
 
@@ -98,7 +99,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public JsonData<Void> handleNotReadable(HttpMessageNotReadableException e) {
         log.warn("请求体无法解析：{}", e.getMessage());
-        return JsonData.buildCodeAndMsg(BizCodeEnum.PARAM_ERROR.getCode(),
+        return JsonData.buildCodeAndMsg(CommonErrorCode.PARAM_ERROR.getCode(),
             "请求体格式错误或为空");
     }
 
@@ -108,6 +109,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public JsonData<Void> handleException(Exception e) {
         log.error("系统异常", e);
-        return JsonData.buildResult(BizCodeEnum.INTERNAL_SERVER_ERROR);
+        return JsonData.buildResult(CommonErrorCode.SYSTEM_ERROR);
     }
 }

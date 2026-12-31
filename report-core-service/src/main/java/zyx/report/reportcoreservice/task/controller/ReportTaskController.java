@@ -3,7 +3,7 @@ package zyx.report.reportcoreservice.task.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-import zyx.report.reportcoreservice.common.result.JsonData;
+import zyx.report.common.result.JsonData;
 import zyx.report.reportcoreservice.task.dto.ReportTaskCreateDTO;
 import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.service.ReportTaskService;

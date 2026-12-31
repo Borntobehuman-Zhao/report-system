@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import zyx.report.reportcoreservice.common.exception.BizException;
-import zyx.report.reportcoreservice.common.result.JsonData;
+import zyx.report.common.exception.BizException;
+import zyx.report.common.result.JsonData;
 import zyx.report.reportcoreservice.report.service.ReportService;
 
 import java.util.LinkedHashMap;
@@ -52,7 +52,7 @@ public class ReportController {
                     success.incrementAndGet();
                 } catch (Exception e) {
                     String key = e instanceof BizException be
-                        ? String.valueOf(be.getBizCodeEnum().getCode())
+                        ? String.valueOf(be.getErrorCode().getCode())
                         : e.getClass().getSimpleName();
                     errors.merge(key, 1, Integer::sum);
                 } finally {

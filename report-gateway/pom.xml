@@ -12,6 +12,13 @@
     <artifactId>report-gateway</artifactId>
 
     <dependencies>
+        <!-- 共享模块：统一错误码、BizException、JsonData（后续网关异常响应也会用到） -->
+        <dependency>
+            <groupId>zyx.report</groupId>
+            <artifactId>report-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

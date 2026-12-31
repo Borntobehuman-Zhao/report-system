@@ -11,6 +11,13 @@
     <artifactId>report-core-service</artifactId>
 
     <dependencies>
+        <!-- 共享模块：统一错误码、BizException、JsonData -->
+        <dependency>
+            <groupId>zyx.report</groupId>
+            <artifactId>report-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- 提供 HTTP 接口，gateway 的 /core/** 路由才能转发到这里 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1,7 +1,7 @@
 package zyx.report.reportcoreservice.report.support;
 
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
-import zyx.report.reportcoreservice.common.exception.BizException;
+import zyx.report.common.exception.BizException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;

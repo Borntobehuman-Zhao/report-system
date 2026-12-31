@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import zyx.report.reportcoreservice.common.enums.BizCodeEnum;
 import zyx.report.reportcoreservice.common.enums.BizStatus;
-import zyx.report.reportcoreservice.common.exception.BizException;
+import zyx.report.common.exception.BizException;
 import zyx.report.reportcoreservice.fill.mapper.BizFillDataMapper;
 import zyx.report.reportcoreservice.outbox.entity.SysOutbox;
 import zyx.report.reportcoreservice.outbox.mapper.SysOutboxMapper;
