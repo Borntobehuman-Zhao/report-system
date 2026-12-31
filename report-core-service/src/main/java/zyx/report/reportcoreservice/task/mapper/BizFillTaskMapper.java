@@ -8,6 +8,9 @@ import zyx.report.reportcoreservice.task.entity.BizFillTask;
 
 import java.time.LocalDateTime;
 
+/**
+ * 填报任务 Mapper（创建任务时批量生成各报表的填报任务）。
+ */
 @Mapper
 public interface BizFillTaskMapper extends BaseMapper<BizFillTask> {
 

@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * biz_fill_task 填报任务实体：一次上报任务下每张报表一条填报任务。
+ */
 @Data
 @TableName("biz_fill_task")
 public class BizFillTask {

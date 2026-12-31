@@ -3,6 +3,9 @@ package zyx.report.reportcoreservice.indicator.dto;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
+/**
+ * 指标新增/修改入参（含分组校验注解与层级/编码约束）。
+ */
 @Data
 public class IndicatorSaveDTO {
 

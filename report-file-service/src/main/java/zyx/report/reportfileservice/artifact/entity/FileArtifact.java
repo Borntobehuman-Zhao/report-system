@@ -7,6 +7,10 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * file_artifact 文件产物表实体（一个上报批次对应一条记录）。
+ * batch_no 上有唯一索引 uk_batch_no，消费者依靠它做并发认领幂等。
+ */
 @Data
 @TableName("file_artifact")
 public class FileArtifact {

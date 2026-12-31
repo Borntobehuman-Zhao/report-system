@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * 创建上报任务入参（任务编码、名称、周期、截止时间等）。
+ */
 @Data
 public class ReportTaskCreateDTO {
 

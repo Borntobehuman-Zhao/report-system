@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * 填报明细入参：指标 id 与填报值。
+ */
 @Data
 public class FillItemDTO {
 

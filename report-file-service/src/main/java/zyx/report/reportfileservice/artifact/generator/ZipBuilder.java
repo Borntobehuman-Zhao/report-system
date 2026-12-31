@@ -15,6 +15,11 @@ import java.util.zip.ZipOutputStream;
 @Component
 public class ZipBuilder {
 
+    /**
+     * 把 xmlContent 以 entryName 为文件名打进 zip。
+     * 使用 UTF-8 构造 ZipOutputStream，保证中文 entry 名在 Windows 上也不会乱码；
+     * 返回完整 zip 字节数组，供后续算大小/MD5 并上传 MinIO。
+     */
     public byte[] zip(String entryName, String xmlContent) {
         if (entryName == null || entryName.isBlank()) {
             throw new IllegalArgumentException("entryName 不能为空");

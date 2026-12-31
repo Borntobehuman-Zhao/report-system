@@ -11,8 +11,12 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "minio")
 public class MinioProperties {
+    /** MinIO 服务地址，如 http://127.0.0.1:9000 */
     private String endpoint;
+    /** 访问密钥（compose 默认 minioadmin） */
     private String accessKey;
+    /** 私钥（compose 默认 minioadmin123） */
     private String secretKey;
+    /** 文件桶名，当前为 report-files（compose 启动时自动创建） */
     private String bucket;
 }

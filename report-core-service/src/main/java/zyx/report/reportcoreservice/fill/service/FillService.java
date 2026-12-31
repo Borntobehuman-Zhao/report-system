@@ -32,6 +32,9 @@ import java.util.stream.Collectors;
 import static zyx.report.reportcoreservice.common.enums.BizStatus.*;
 
 
+/**
+ * 填报业务服务：填报提交/修改、审批通过/退回、待办查询，负责状态机校验、CAS 状态更新与 Flowable 流程流转的衔接。
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor

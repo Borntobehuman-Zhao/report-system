@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * sys_outbox 本地消息表实体：biz_key 为批次号，status 0待发送/1已发送/2失败废弃。
+ */
 @Data
 @TableName("sys_outbox")
 public class SysOutbox {

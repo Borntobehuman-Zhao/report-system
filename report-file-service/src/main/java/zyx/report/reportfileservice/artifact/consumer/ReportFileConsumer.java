@@ -18,6 +18,14 @@ import zyx.report.reportfileservice.artifact.mapper.FileArtifactMapper;
 
 import java.time.LocalDateTime;
 
+/**
+ * report-file-generate 主题消费者（W5D3）：
+ * 1) 解析消息里的 batchNo/fillDataId；
+ * 2) 幂等认领 file_artifact（uk_batch_no 唯一索引 + 状态机 CAS，防止重复生成/并发消费）；
+ * 3) 认领成功后的实际文件生成在 W5D5/D6 接入（当前只打日志）。
+ * <p>
+ * MQ 消费语义：onMessage 正常返回 = ACK；抛异常 = 稍后重投（maxReconsumeTimes=3，超过进死信队列）。
+ */
 @Component
 @Slf4j
 @RequiredArgsConstructor
@@ -31,6 +39,10 @@ public class ReportFileConsumer implements RocketMQListener<String> {
     private final FileArtifactMapper fileArtifactMapper;
     private final ObjectMapper objectMapper;
 
+    /**
+     * MQ 入口：解析 JSON 消息（失败抛 RuntimeException 让消息重试/进 DLQ 留证据），
+     * 认领成功后只打日志；未抢到认领权（已成功或别人正在处理）直接 return ACK。
+     */
     @Override
     public void onMessage(String message) {
         String batchNo;
@@ -55,6 +67,10 @@ public class ReportFileConsumer implements RocketMQListener<String> {
     }
 
 
+    /**
+     * 幂等认领核心：先尝试插入一条处理中(0) 的记录，靠唯一索引 uk_batch_no 挡住并发；
+     * 插入冲突（DuplicateKeyException）说明已有记录，回查后按已有状态决定：跳过、接管还是重试。
+     */
     private boolean claim(String batchNo) {
         FileArtifact claim = new FileArtifact();
         claim.setBatchNo(batchNo);
@@ -67,6 +83,12 @@ public class ReportFileConsumer implements RocketMQListener<String> {
         }
     }
 
+    /**
+     * 认领冲突后的分支处理：
+     * SUCCESS → 已生成过，return false（ACK 跳过）；
+     * FAILED → 失败终态，CAS 重新认领回处理中；
+     * PROCESSING → 超时(5 分钟)则 CAS 接管，未超时抛异常触发 MQ 重试。
+     */
     private boolean claimExisting(String batchNo) {
         FileArtifact existing = fileArtifactMapper.selectOne(
             new LambdaQueryWrapper<FileArtifact>().eq(FileArtifact::getBatchNo, batchNo));

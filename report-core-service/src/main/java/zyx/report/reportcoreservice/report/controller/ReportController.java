@@ -18,6 +18,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * 上报 HTTP 接口：提交上报、并发幂等测试、手动重试。
+ */
 @RestController
 @RequestMapping("/report")
 @RequiredArgsConstructor

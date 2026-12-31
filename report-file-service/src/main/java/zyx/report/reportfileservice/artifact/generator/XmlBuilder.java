@@ -17,6 +17,12 @@ import java.util.List;
 @Component
 public class XmlBuilder {
 
+    /**
+     * 生成报表 XML 字符串。
+     * 结构：<report batchNo="..."><taskName/><companyName/><period/><items><IND_0101>值</IND_0101>...</items></report>
+     *
+     * @throws IllegalArgumentException batchNo/payload/指标编码为空
+     */
     public String build(String batchNo, ReportPayload payload) {
         if (batchNo == null || batchNo.isBlank()) {
             throw new IllegalArgumentException("batchNo 不能为空");

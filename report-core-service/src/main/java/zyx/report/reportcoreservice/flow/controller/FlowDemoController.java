@@ -19,6 +19,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Flowable 演示接口：查询待办任务、完成审批任务，用于理解流程引擎用法。
+ */
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/flow/demo")

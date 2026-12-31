@@ -12,6 +12,9 @@ import zyx.report.reportcoreservice.indicator.service.IndicatorService;
 
 import java.util.List;
 
+/**
+ * 指标字典 HTTP 接口：列表/树查询、新增、修改、详情。
+ */
 @RestController
 @RequestMapping("/indicator")
 @RequiredArgsConstructor

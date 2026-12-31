@@ -4,6 +4,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 指标树节点返回对象（含子节点列表）。
+ */
 @Data
 public class IndicatorNode {
     private Long id;

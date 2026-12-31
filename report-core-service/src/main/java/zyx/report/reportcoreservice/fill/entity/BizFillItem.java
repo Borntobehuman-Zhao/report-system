@@ -8,6 +8,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * biz_fill_item 填报明细实体：每个指标一行 value。
+ */
 @Data
 @TableName("biz_fill_item")
 public class BizFillItem {

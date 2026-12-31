@@ -14,6 +14,9 @@ public class MinioConfig {
 
     private final MinioProperties minioProperties;
 
+    /**
+     * 构建 MinioClient 单例；endpoint/凭证来自 Nacos 配置，由 Spring 注入 MinioProperties。
+     */
     @Bean
     public MinioClient minioClient() {
         return MinioClient.builder()

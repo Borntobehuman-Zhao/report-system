@@ -9,6 +9,9 @@ import zyx.report.reportcoreservice.fill.entity.BizFillData;
 
 import java.util.List;
 
+/**
+ * 填报数据 Mapper：含 CAS 更新业务状态的条件 SQL，防止并发覆盖。
+ */
 @Mapper
 public interface BizFillDataMapper extends BaseMapper<BizFillData> {
 

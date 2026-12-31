@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * biz_indicator 指标字典实体（树形结构，parent_id=0 为根节点）。
+ */
 @TableName("biz_indicator")
 @Getter
 @Setter

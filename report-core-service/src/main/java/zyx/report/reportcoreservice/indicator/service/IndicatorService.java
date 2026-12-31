@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 指标字典业务服务：树构建、新增/修改校验（父节点存在、编码同级唯一、防环）与持久化。
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor

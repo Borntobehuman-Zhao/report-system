@@ -7,6 +7,9 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/**
+ * biz_report_task 上报任务实体：一次上报活动（任务编码、周期、状态）。
+ */
 @Data
 @TableName("biz_report_task")
 public class BizReportTask {

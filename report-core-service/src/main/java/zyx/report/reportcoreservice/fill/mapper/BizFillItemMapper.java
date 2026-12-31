@@ -9,6 +9,9 @@ import zyx.report.reportcoreservice.fill.entity.BizFillItem;
 
 import java.util.List;
 
+/**
+ * 填报明细 Mapper（MyBatis-Plus BaseMapper，按 fill_data_id 查询/删除/插入明细）。
+ */
 @Mapper
 public interface BizFillItemMapper extends BaseMapper<BizFillItem> {
 

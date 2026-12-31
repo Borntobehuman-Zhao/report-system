@@ -8,6 +8,9 @@ import zyx.report.reportcoreservice.flow.listener.FillTaskCompletedListener;
 
 import java.util.List;
 
+/**
+ * Flowable 引擎配置（流程引擎相关 Bean 配置）。
+ */
 @Configuration
 @RequiredArgsConstructor
 public class FlowableConfig {

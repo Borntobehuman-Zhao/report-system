@@ -11,6 +11,9 @@ import zyx.report.reportcoreservice.fill.service.FillService;
 import zyx.report.reportcoreservice.flow.FlowKeys;
 
 
+/**
+ * Flowable 任务完成监听器：审批任务结束时根据 pass 结果推进 biz_fill_data 业务状态（通过→待上报，退回→已退回）。
+ */
 @Slf4j
 @Component
 public class FillTaskCompletedListener implements FlowableEventListener {

@@ -8,6 +8,9 @@ import zyx.report.reportcoreservice.report.entity.BizReportRecord;
 
 import java.time.LocalDateTime;
 
+/**
+ * 上报批次 Mapper：含超时补偿 CAS 接管 refreshStale 与状态 CAS 更新。
+ */
 @Mapper
 public interface BizReportRecordMapper extends BaseMapper<BizReportRecord> {
 

@@ -8,6 +8,9 @@ import zyx.report.reportcoreservice.indicator.entity.BizIndicator;
 
 import java.util.List;
 
+/**
+ * 指标字典 Mapper（树查询、按报表/父节点查询、编码唯一性校验等）。
+ */
 @Mapper
 public interface BizIndicatorMapper extends BaseMapper<BizIndicator> {
 

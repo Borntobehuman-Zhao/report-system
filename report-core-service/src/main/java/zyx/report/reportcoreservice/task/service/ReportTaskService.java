@@ -13,6 +13,9 @@ import zyx.report.reportcoreservice.task.entity.BizReportTask;
 import zyx.report.reportcoreservice.task.mapper.BizFillTaskMapper;
 import zyx.report.reportcoreservice.task.mapper.BizReportTaskMapper;
 
+/**
+ * 上报任务业务服务：创建任务、发布任务（生成填报任务/填报数据）与查询。
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor

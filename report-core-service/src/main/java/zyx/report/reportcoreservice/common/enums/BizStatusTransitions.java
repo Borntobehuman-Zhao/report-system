@@ -6,6 +6,9 @@ import java.util.Set;
 
 import static zyx.report.reportcoreservice.common.enums.BizStatus.*;
 
+/**
+ * 状态机迁移表：定义每个状态允许迁移到的下一状态集合，所有状态变更先校验再 CAS。
+ */
 public final class BizStatusTransitions {
 
     private static final Map<BizStatus, Set<BizStatus>> ALLOWED = Map.of(

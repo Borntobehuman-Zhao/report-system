@@ -20,6 +20,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * 填报 HTTP 接口：提交填报、并发幂等测试、审批待办列表、审批通过/退回。
+ */
 @RestController
 @RequestMapping("/fill")
 @RequiredArgsConstructor

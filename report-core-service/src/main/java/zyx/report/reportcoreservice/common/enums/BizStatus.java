@@ -4,6 +4,9 @@ import lombok.Getter;
 
 import java.util.Arrays;
 
+/**
+ * 填报数据业务状态枚举（0待填报/1待审批/2已退回/3待上报/4上报中/5已上报/6上报失败）。
+ */
 @Getter
 public enum BizStatus {
     WAIT_FILL(0, "待填报"),

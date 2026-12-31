@@ -6,6 +6,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * 提交填报入参：填报数据 id 与明细列表（带校验注解）。
+ */
 @Data
 public class FillSubmitDTO {
 

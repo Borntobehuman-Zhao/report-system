@@ -22,6 +22,13 @@ import zyx.report.reportcoreservice.report.support.BatchNoGenerator;
 import java.time.LocalDateTime;
 
 
+/**
+ * 上报核心服务（W4）：
+ * submitReport 幂等提交（record + CAS 状态 + outbox 同事务）→ OutboxRelayJob 发 MQ → 回调/补偿更新状态。
+ * <p>
+ * 幂等键：batchNo = RPT_{fillDataId}_{yyyyMMdd}（BatchNoGenerator），同一天重复提交复用同一批次号；
+ * 并发入口依赖 biz_report_record.batch_no 唯一索引兜底，冲突后在事务外回查已有记录。
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -35,6 +42,12 @@ public class ReportService {
     private static final String TOPIC_REPORT_GENERATE = "report-file-generate";
 
 
+    /**
+     * 提交上报（幂等入口）。
+     * 注意：方法上不能加 @Transactional！否则 TransactionTemplate 会加入外层事务，
+     * DuplicateKeyException 后无法在事务外回查，回滚会把整个事务标成 rollback-only。
+     * 流程：生成批次号 → 编程式短事务 doSubmitReport → 唯一键冲突时事务外查已有记录按状态幂等返回。
+     */
     public String submitReport(Long fillDataId) {
         if (fillDataId == null || fillDataId <= 0) {
             throw new BizException(BizCodeEnum.PARAM_ERROR, "参数错误，上报id有问题  fillDataId= " + fillDataId);
@@ -51,6 +64,10 @@ public class ReportService {
         }
     }
 
+    /**
+     * 短事务内的提交逻辑：幂等读 → 插入上报批次记录 → CAS 3(待上报)→4(上报中) → 插入 outbox。
+     * 四步同一事务，任何一步失败整体回滚；outbox 只放 batchNo/fillDataId，不放业务快照。
+     */
     private String doSubmitReport(String batchNo, Long fillDataId) {
         BizReportRecord reportRecord = reportRecordMapper.selectOne(new LambdaQueryWrapper<BizReportRecord>().eq(BizReportRecord::getBatchNo, batchNo));
         if (reportRecord != null) {
@@ -82,6 +99,10 @@ public class ReportService {
     }
 
 
+    /**
+     * 幂等命中已有批次记录时的统一返回：
+     * 0 处理中 → 提示稍后查询；2 失败 → 提示重新上报；1 成功 → 直接返回 batchNo。
+     */
     private String handleExisting(BizReportRecord existing) {
         log.info("幂等命中 batchNo={} status={}", existing.getBatchNo(), existing.getReportStatus());
         Integer reportStatus = existing.getReportStatus();
@@ -96,10 +117,18 @@ public class ReportService {
         }
     }
 
+    /**
+     * outbox 消息体：只放 batchNo 和 fillDataId，消费端凭 ID 回查最新数据。
+     */
     private String buildPayload(String batchNo, Long fillDataId) {
         return objectMapper.createObjectNode().put("batchNo", batchNo).put("fillDataId", fillDataId).toString();
     }
 
+    /**
+     * 手动重试失败批次（W4D5）：
+     * 校验批次状态 → report_record CAS 2→0 且 retry_count+1 → fill_data 6(上报失败)→3(待上报)→4(上报中) → 补插 outbox。
+     * 全程一个事务，复用原 batchNo，不新建批次。
+     */
     @Transactional(rollbackFor = Exception.class)
     public String retryReport(String batchNo) {
         if (batchNo == null || batchNo.isBlank()) {
@@ -148,6 +177,10 @@ public class ReportService {
         return batchNo;
     }
 
+    /**
+     * 超时批次补偿接管（W4D5）：先 CAS 刷新 update_time 抢占接管权（rows=1 才算抢到），
+     * 抢到后补插一条同 batchNo 的 outbox 消息；抢不到说明别人已接管/已更新，直接跳过。
+     */
     @Transactional(rollbackFor = Exception.class)
     public boolean redeliverStale(BizReportRecord record, LocalDateTime threshold) {
         int rows = reportRecordMapper.refreshStale(record.getBatchNo(), threshold);
